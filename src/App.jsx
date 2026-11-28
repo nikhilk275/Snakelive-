@@ -702,9 +702,7 @@ return () => {
     <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#6ee7b7" }}>{creatorMsg}</p>
   )}
 </div>
-{creatorTrack?.ytEmbedUrl && (
-  
-)}
+
 
 
                 {authMsg && (
@@ -732,7 +730,33 @@ return () => {
     
       
     
-      {creatorTrack?.ytEmbedUrl && (
+      
+        style={{
+          background: "transparent",
+          color: "#94a3b8",
+          border: "none",
+          cursor: "pointer",
+          fontSize: "14px",
+          padding: "0 4px",
+        }}
+        title="Close player"
+      >
+        ✕
+      </button>
+    </div>
+    <iframe
+      width="100%"
+      height="170"
+      src={creatorTrack.ytEmbedUrl}
+      title={creatorTrack.title || "Creator Song"}
+      allow="autoplay; encrypted-media"
+      allowFullScreen
+      style={{ border: 0, display: "block" }}
+    />
+  </div>
+)}
+
+{creatorTrack?.ytEmbedUrl && (
   <div
     id="creator-persistent-yt-player"
     style={{
@@ -761,7 +785,7 @@ return () => {
       }}
     >
       <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        🎵 {creatorTrack.title || "Creator Live Song"}
+        {creatorTrack.title || "Creator Live Song"}
       </span>
       <button
         type="button"
@@ -776,7 +800,7 @@ return () => {
         }}
         title="Close player"
       >
-        ✕
+        x
       </button>
     </div>
     <iframe
@@ -790,7 +814,6 @@ return () => {
     />
   </div>
 )}
-
 <MusicModal creatorTrack={creatorTrack} isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} />
     </div>);
 }
