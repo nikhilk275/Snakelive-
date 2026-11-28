@@ -703,17 +703,7 @@ return () => {
   )}
 </div>
 {creatorTrack?.ytEmbedUrl && (
-  <div id="creator-yt-player" style={{ marginTop: "12px", borderRadius: "10px", overflow: "hidden", border: "1px solid rgba(148, 163, 184, 0.25)" }}>
-    <iframe
-      width="100%"
-      height="200"
-      src={creatorTrack.ytEmbedUrl}
-      title={creatorTrack.title || "Creator Song"}
-      allow="autoplay; encrypted-media"
-      allowFullScreen
-      style={{ border: 0, display: "block" }}
-    />
-  </div>
+  
 )}
 
 
@@ -742,6 +732,65 @@ return () => {
     
       
     
-      <MusicModal creatorTrack={creatorTrack} isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} />
+      {creatorTrack?.ytEmbedUrl && (
+  <div
+    id="creator-persistent-yt-player"
+    style={{
+      position: "fixed",
+      bottom: "68px",
+      right: "12px",
+      width: "min(320px, calc(100vw - 24px))",
+      zIndex: 999,
+      borderRadius: "12px",
+      overflow: "hidden",
+      border: "1px solid rgba(251, 191, 36, 0.45)",
+      backgroundColor: "#090d16",
+      boxShadow: "0 10px 25px rgba(0, 0, 0, 0.65)",
+    }}
+  >
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        padding: "6px 10px",
+        backgroundColor: "#111827",
+        color: "#f8fafc",
+        fontSize: "12px",
+        fontWeight: 700,
+      }}
+    >
+      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        🎵 {creatorTrack.title || "Creator Live Song"}
+      </span>
+      <button
+        type="button"
+        onClick={() => setCreatorTrack(null)}
+        style={{
+          background: "transparent",
+          color: "#94a3b8",
+          border: "none",
+          cursor: "pointer",
+          fontSize: "14px",
+          padding: "0 4px",
+        }}
+        title="Close player"
+      >
+        ✕
+      </button>
+    </div>
+    <iframe
+      width="100%"
+      height="170"
+      src={creatorTrack.ytEmbedUrl}
+      title={creatorTrack.title || "Creator Song"}
+      allow="autoplay; encrypted-media"
+      allowFullScreen
+      style={{ border: 0, display: "block" }}
+    />
+  </div>
+)}
+
+<MusicModal creatorTrack={creatorTrack} isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} />
     </div>);
 }
