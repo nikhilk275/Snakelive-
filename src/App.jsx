@@ -32,9 +32,11 @@ const DEFAULT_MUSIC_TRACKS = [
   },
 ];
 
-function MusicModal({ isOpen, onClose, onOpen, isPlaying, setIsPlaying }) {
+function MusicModal({ isOpen, onClose, onOpen, isPlaying, setIsPlaying, creatorTrack }) {
   const audioRef = useRef(null);
-  const [tracks, setTracks] = useState(DEFAULT_MUSIC_TRACKS);
+  const [baseTracks, setBaseTracks] = useState(DEFAULT_MUSIC_TRACKS);
+  const tracks = creatorTrack ? [creatorTrack, ...baseTracks] : baseTracks;
+  const setTracks = setBaseTracks;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showSuggestForm, setShowSuggestForm] = useState(false);
   const [songTitle, setSongTitle] = useState("");
@@ -294,6 +296,28 @@ function MusicModal({ isOpen, onClose, onOpen, isPlaying, setIsPlaying }) {
 }
 
 export default function App() {
+  const [creatorUrl, setCreatorUrl] = useState("");
+  const [creatorTitle, setCreatorTitle] = useState("");
+  const [creatorTrack, setCreatorTrack] = useState(null);
+  const [creatorMsg, setCreatorMsg] = useState("");
+
+  const handleCreatorStartSong = (e) => {
+    e.preventDefault();
+    const cleanUrl = creatorUrl.trim();
+    if (!cleanUrl) {
+      setCreatorMsg("Pehle song ka direct .mp3 ya .mp4 URL paste karein.");
+      return;
+    }
+    const nextTrack = {
+      id: "creator-" + Date.now(),
+      title: creatorTitle.trim() || "Creator Live Song",
+      artist: "Creator Account",
+      src: cleanUrl,
+    };
+    setCreatorTrack(nextTrack);
+    setCreatorMsg(`"${nextTrack.title}" start ho gaya!`);
+    setIsPlaying(true);
+  };
   const [tab, setTab] = useState("home");
   const [posts, setPosts] = useState(INITIAL_POSTS);
   const [text, setText] = useState("");
@@ -542,7 +566,38 @@ return () => {
                 >
                   Logout
                 </button>
-              </div>
+              
+          <div style={{ marginTop: "14px", padding: "12px", borderRadius: "10px", border: "1px solid rgba(148, 163, 184, 0.25)", backgroundColor: "rgba(15, 23, 42, 0.7)" }}>
+            <div style={{ fontSize: "12px", fontWeight: 700, color: "#fbbf24", marginBottom: "8px" }}>
+              Creator Song URL Player
+            </div>
+            <form onSubmit={handleCreatorStartSong} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              <input
+                type="url"
+                value={creatorUrl}
+                onChange={(e) => setCreatorUrl(e.target.value)}
+                placeholder="Suggested song ka direct .mp3 ya .mp4 URL paste karein..."
+                style={{ padding: "8px 10px", borderRadius: "8px", border: "1px solid #334155", backgroundColor: "#020617", color: "#f8fafc", fontSize: "13px" }}
+              />
+              <input
+                type="text"
+                value={creatorTitle}
+                onChange={(e) => setCreatorTitle(e.target.value)}
+                placeholder="Song ka naam (optional)"
+                style={{ padding: "8px 10px", borderRadius: "8px", border: "1px solid #334155", backgroundColor: "#020617", color: "#f8fafc", fontSize: "13px" }}
+              />
+              <button
+                type="submit"
+                style={{ padding: "9px 12px", borderRadius: "8px", border: "none", backgroundColor: "#10b981", color: "#042f2e", fontWeight: 700, cursor: "pointer", fontSize: "13px" }}
+              >
+                ▶ Paste & Start Song
+              </button>
+            </form>
+            {creatorMsg && (
+              <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#6ee7b7" }}>{creatorMsg}</p>
+            )}
+          </div>
+</div>
             ) : (
               <div className="card">
                 <div style={{ fontWeight: 600, marginBottom: 8 }}>
@@ -612,6 +667,6 @@ return () => {
     
       
     
-      <MusicModal isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} />
+      <MusicModal creatorTrack={creatorTrack} isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} />
     </div>);
 }
