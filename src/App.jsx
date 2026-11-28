@@ -295,6 +295,22 @@ function MusicModal({ isOpen, onClose, onOpen, isPlaying, setIsPlaying, creatorT
   );
 }
 
+function extractYouTubeId(url) {
+  try {
+    const u = new URL(url.trim());
+    if (u.hostname.includes("youtu.be")) {
+      return u.pathname.replace(/^\//, "").split("/")[0] || null;
+    }
+    if (u.hostname.includes("youtube.com")) {
+      if (u.searchParams.get("v")) return u.searchParams.get("v");
+      const parts = u.pathname.split("/").filter(Boolean);
+      const idx = parts.findIndex((x) => x === "embed" || x === "shorts" || x === "live");
+      if (idx !== -1 && parts[idx + 1]) return parts[idx + 1];
+    }
+  } catch (_) {}
+  return null;
+}
+
 export default function App() {
   const [creatorUrl, setCreatorUrl] = useState("");
   const [creatorTitle, setCreatorTitle] = useState("");
@@ -305,14 +321,29 @@ export default function App() {
     e.preventDefault();
     const cleanUrl = creatorUrl.trim();
     if (!cleanUrl) {
-      setCreatorMsg("Pehle song ka direct .mp3 ya .mp4 URL paste karein.");
+      setCreatorMsg("Pehle song ka URL paste karein.");
+      return;
+    }
+    const ytId = extractYouTubeId(cleanUrl);
+    const titleText = creatorTitle.trim() || "Creator Live Song";
+    if (ytId) {
+      setCreatorTrack({
+        id: "yt-" + Date.now(),
+        title: titleText,
+        artist: "YouTube Stream",
+        src: "",
+        ytEmbedUrl: `https://www.youtube.com/embed/${ytId}?autoplay=1`,
+      });
+      setCreatorMsg(`YouTube track "${titleText}" load ho gaya!`);
+      setIsPlaying(true);
       return;
     }
     const nextTrack = {
       id: "creator-" + Date.now(),
-      title: creatorTitle.trim() || "Creator Live Song",
+      title: titleText,
       artist: "Creator Account",
       src: cleanUrl,
+      ytEmbedUrl: "",
     };
     setCreatorTrack(nextTrack);
     setCreatorMsg(`"${nextTrack.title}" start ho gaya!`);
@@ -671,6 +702,20 @@ return () => {
     <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#6ee7b7" }}>{creatorMsg}</p>
   )}
 </div>
+{creatorTrack?.ytEmbedUrl && (
+  <div id="creator-yt-player" style={{ marginTop: "12px", borderRadius: "10px", overflow: "hidden", border: "1px solid rgba(148, 163, 184, 0.25)" }}>
+    <iframe
+      width="100%"
+      height="200"
+      src={creatorTrack.ytEmbedUrl}
+      title={creatorTrack.title || "Creator Song"}
+      allow="autoplay; encrypted-media"
+      allowFullScreen
+      style={{ border: 0, display: "block" }}
+    />
+  </div>
+)}
+
 
                 {authMsg && (
                   <div className="meta" style={{ marginTop: 10 }}>
