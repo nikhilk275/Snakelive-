@@ -641,6 +641,36 @@ return () => {
                     ? "Naya account banana hai? Sign Up"
                     : "Pehle se account hai? Login"}
                 </button>
+<div id="creator-song-url-player" style={{ marginTop: "16px", padding: "14px", borderRadius: "12px", border: "1px solid rgba(148, 163, 184, 0.25)", backgroundColor: "#0f172a" }}>
+  <div style={{ fontSize: "13px", fontWeight: 700, color: "#fbbf24", marginBottom: "8px" }}>
+    Creator Song URL Player
+  </div>
+  <form onSubmit={handleCreatorStartSong} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+    <input
+      type="url"
+      value={creatorUrl}
+      onChange={(e) => setCreatorUrl(e.target.value)}
+      placeholder="Suggested song ka direct .mp3 ya .mp4 URL paste karein..."
+      style={{ padding: "9px 11px", borderRadius: "8px", border: "1px solid #334155", backgroundColor: "#020617", color: "#f8fafc", fontSize: "13px" }}
+    />
+    <input
+      type="text"
+      value={creatorTitle}
+      onChange={(e) => setCreatorTitle(e.target.value)}
+      placeholder="Song ka naam (optional)"
+      style={{ padding: "9px 11px", borderRadius: "8px", border: "1px solid #334155", backgroundColor: "#020617", color: "#f8fafc", fontSize: "13px" }}
+    />
+    <button
+      type="submit"
+      style={{ padding: "10px 12px", borderRadius: "8px", border: "none", backgroundColor: "#10b981", color: "#042f2e", fontWeight: 700, cursor: "pointer", fontSize: "13px" }}
+    >
+      ▶ Paste & Start Song
+    </button>
+  </form>
+  {creatorMsg && (
+    <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#6ee7b7" }}>{creatorMsg}</p>
+  )}
+</div>
 
                 {authMsg && (
                   <div className="meta" style={{ marginTop: 10 }}>
