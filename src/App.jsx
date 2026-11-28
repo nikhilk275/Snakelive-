@@ -123,11 +123,19 @@ function MusicModal({ isOpen, onClose, onOpen, isPlaying, setIsPlaying }) {
 
   return (
     <>
-      <audio
+      <video
         ref={audioRef}
         src={currentTrack?.src}
         preload="none"
+        playsInline
         onEnded={handleNextTrack}
+        style={{
+          position: "fixed",
+          width: "1px",
+          height: "1px",
+          opacity: 0,
+          pointerEvents: "none",
+        }}
       />
       {isOpen && (
         <div

@@ -1,14 +1,14 @@
 [
   {
-    "id": "track-1",
-    "title": "Late Night Lounge",
-    "artist": "Snakelive Lounge",
-    "src": "/Snakelive-/music/track1.mp3"
+    "id": "track-mp3",
+    "title": "Live Music MP3",
+    "artist": "Snakelive",
+    "src": "https://example.com/your-song.mp3"
   },
   {
-    "id": "track-2",
-    "title": "Midnight Café Groove",
-    "artist": "Snakelive Lounge",
-    "src": "/Snakelive-/music/track2.mp3"
+    "id": "track-mp4",
+    "title": "Live Music MP4",
+    "artist": "Snakelive",
+    "src": "https://example.com/your-track.mp4"
   }
 ]
