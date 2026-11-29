@@ -125,7 +125,30 @@ const handleEmailAuth = async (e) => {
   setAuthLoading(false);
 };
 
-const handleLogout = async () => {
+const addPost = async (e) => {
+    e.preventDefault();
+    const cleanText = (typeof text === "string" ? text : "").trim();
+    if (!cleanText) return;
+    const authorEmail = authUser?.email || authUser?.user_metadata?.email || "Guest";
+    const newItem = {
+      id: Date.now(),
+      text: cleanText,
+      author: authorEmail,
+      created_at: new Date().toISOString(),
+    };
+    if (typeof setPosts === "function") {
+      setPosts((prev) => (Array.isArray(prev) ? [newItem, ...prev] : [newItem]));
+    }
+    if (typeof setText === "function") {
+      setText("");
+    }
+    if (typeof supabase !== "undefined" && supabase) {
+      try {
+        await supabase.from("posts").insert([{ content: cleanText, author_email: authorEmail }]);
+      } catch (_) {}
+    }
+  };
+  const handleLogout = async () => {
   await supabase.auth.signOut();
 };
 
