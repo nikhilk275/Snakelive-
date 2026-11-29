@@ -258,9 +258,9 @@ const handleLogout = async () => {
             </p>
 
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-              {authUser && (
               <button
                 type="button"
+                onClick={handlePlayMusic}
                 style={{
                   flex: 1,
                   minWidth: "150px",
@@ -275,7 +275,6 @@ const handleLogout = async () => {
               >
                 ▶ Play Live Music
               </button>
-              )}
               <button
                 type="button"
                 onClick={() => {
@@ -979,7 +978,15 @@ return () => {
                   <p className="meta" style={{ marginTop: 0 }}>
                     Google se sign in karke account aur music controls use karein.
                   </p>
-                  
+                  <button
+                    className="btn"
+                    type="button"
+                    disabled={authLoading}
+                    onClick={handleGoogleLogin}
+                    style={{ marginTop: 8 }}
+                  >
+                    {authLoading ? "Please wait..." : "Continue with Google"}
+                  </button>
                   {authError && (
                     <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#f87171" }}>
                       {renderVal(authError)}
