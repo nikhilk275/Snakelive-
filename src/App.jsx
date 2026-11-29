@@ -297,70 +297,72 @@ const handleLogout = async () => {
               </button>
             </div>
 
-            {showSuggestForm && (
-              <form
-                onSubmit={handleSuggestSubmit}
+        <>
+          {showSuggestForm && (
+            <form
+              onSubmit={handleSuggestSubmit}
+              style={{
+                marginTop: "14px",
+                paddingTop: "14px",
+                borderTop: "1px solid rgba(148, 163, 184, 0.2)",
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px",
+              }}
+            >
+              <input
+                type="text"
+                value={songTitle}
+                onChange={(e) => setSongTitle(e.target.value)}
+                placeholder="Favorite song ka naam *"
                 style={{
-                  marginTop: "14px",
-                  paddingTop: "14px",
-                  borderTop: "1px solid rgba(148, 163, 184, 0.2)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "10px",
+                  backgroundColor: "#020617",
+                  color: "#f8fafc",
+                  border: "1px solid #334155",
+                  borderRadius: "8px",
+                  padding: "10px 12px",
+                  fontSize: "14px",
+                }}
+              />
+              <input
+                type="text"
+                value={artistName}
+                onChange={(e) => setArtistName(e.target.value)}
+                placeholder="Artist / Mood (optional)"
+                style={{
+                  backgroundColor: "#020617",
+                  color: "#f8fafc",
+                  border: "1px solid #334155",
+                  borderRadius: "8px",
+                  padding: "10px 12px",
+                  fontSize: "14px",
+                }}
+              />
+              <button
+                type="submit"
+                style={{
+                  backgroundColor: "#38bdf8",
+                  color: "#082f49",
+                  fontWeight: 700,
+                  border: "none",
+                  borderRadius: "8px",
+                  padding: "10px 12px",
+                  cursor: "pointer",
                 }}
               >
-                <input
-                  type="text"
-                  value={songTitle}
-                  onChange={(e) => setSongTitle(e.target.value)}
-                  placeholder="Favorite song ka naam *"
-                  style={{
-                    backgroundColor: "#020617",
-                    color: "#f8fafc",
-                    border: "1px solid #334155",
-                    borderRadius: "8px",
-                    padding: "10px 12px",
-                    fontSize: "14px",
-                  }}
-                />
-                <input
-                  type="text"
-                  value={artistName}
-                  onChange={(e) => setArtistName(e.target.value)}
-                  placeholder="Artist / Mood (optional)"
-                  style={{
-                    backgroundColor: "#020617",
-                    color: "#f8fafc",
-                    border: "1px solid #334155",
-                    borderRadius: "8px",
-                    padding: "10px 12px",
-                    fontSize: "14px",
-                  }}
-                />
-                <button
-                  type="submit"
-                  style={{
-                    backgroundColor: "#38bdf8",
-                    color: "#082f49",
-                    fontWeight: 700,
-                    border: "none",
-                    borderRadius: "8px",
-                    padding: "10px 12px",
-                    cursor: "pointer",
-                  }}
-                >
-                  Send Suggestion
-                </button>
-              </form>
-            )}
+                Send Suggestion
+              </button>
+            </form>
+          )}
 
-            {statusMsg && (
-              <p style={{ margin: "12px 0 0", fontSize: "13px", color: "#6ee7b7" }}>
-                {renderVal(statusMsg)}
-              </p>
-            )}
-          </div>
-        </div>
+          {statusMsg && (
+            <p style={{ margin: "12px 0 0", fontSize: "13px", color: "#6ee7b7" }}>
+              {renderVal(statusMsg)}
+            </p>
+          )}
+        </>
+      </div>
+    </div>
       )}
     </>
   );
@@ -686,6 +688,7 @@ return () => {
 <button type="button" onClick={() => setIsMusicOpen(true)} style={{ backgroundColor: isPlaying ? "#10b981" : "#1e293b", color: isPlaying ? "#042f2e" : "#e2e8f0", border: "1px solid rgba(148, 163, 184, 0.3)", borderRadius: "999px", padding: "4px 10px", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>{isPlaying ? "♪ Music On" : "♪ Music"}</button>
       </header>
 
+      <>
       <main className="container">
         {tab === "home" && (
           <>
@@ -890,62 +893,113 @@ return () => {
         )}
 
         {tab === "account" && (
-          <>
-            <h1>Account</h1>
+            <section className="card" style={{ marginTop: "12px" }}>
+              <h3 style={{ margin: "0 0 8px 0" }}>Account</h3>
+              {authUser ? (
+                <div>
+                  <div className="meta" style={{ marginTop: 4 }}>
+                    Logged in: {renderVal(authUser.email || authUser.user_metadata?.email || "Google User")}
+                  </div>
+                  <button
+                    className="btn"
+                    type="button"
+                    onClick={handleLogout}
+                    style={{ marginTop: 12 }}
+                  >
+                    Logout
+                  </button>
 
-            {user ? (
-              <div className="card">
-                <div style={{ fontWeight: 600 }}>snakelive Creator</div>
-                <div className="meta" style={{ marginTop: 4 }}>
-                  Logged in: {renderVal(user.email)}
+                  <div
+                    style={{
+                      marginTop: "14px",
+                      padding: "12px",
+                      borderRadius: "10px",
+                      border: "1px solid rgba(148, 163, 184, 0.25)",
+                      backgroundColor: "rgba(15, 23, 42, 0.7)",
+                    }}
+                  >
+                    <div style={{ fontSize: "12px", fontWeight: 700, color: "#fbbf24", marginBottom: "8px" }}>
+                      Creator Song URL Player
+                    </div>
+                    <form onSubmit={handleCreatorStartSong} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                      <input
+                        type="url"
+                        value={creatorUrl}
+                        onChange={(e) => setCreatorUrl(e.target.value)}
+                        placeholder="Suggested song ka direct .mp3 ya .mp4 URL paste karein.."
+                        style={{
+                          padding: "8px 10px",
+                          borderRadius: "8px",
+                          border: "1px solid #334155",
+                          backgroundColor: "#020617",
+                          color: "#f8fafc",
+                          fontSize: "13px",
+                        }}
+                      />
+                      <input
+                        type="text"
+                        value={creatorTitle}
+                        onChange={(e) => setCreatorTitle(e.target.value)}
+                        placeholder="Song ka naam (optional)"
+                        style={{
+                          padding: "8px 10px",
+                          borderRadius: "8px",
+                          border: "1px solid #334155",
+                          backgroundColor: "#020617",
+                          color: "#f8fafc",
+                          fontSize: "13px",
+                        }}
+                      />
+                      <button
+                        type="submit"
+                        style={{
+                          padding: "9px 12px",
+                          borderRadius: "8px",
+                          border: "none",
+                          backgroundColor: "#10b981",
+                          color: "#042f2e",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          fontSize: "13px",
+                        }}
+                      >
+                        ▶ Paste & Start Song
+                      </button>
+                    </form>
+                    {creatorMsg && (
+                      <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#6ee7b7" }}>
+                        {renderVal(creatorMsg)}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <div className="meta" style={{ marginTop: 4 }}>
-                  Total Posts: {posts.length}
+              ) : (
+                <div>
+                  <p className="meta" style={{ marginTop: 0 }}>
+                    Google se sign in karke account aur music controls use karein.
+                  </p>
+                  <button
+                    className="btn"
+                    type="button"
+                    disabled={authLoading}
+                    onClick={handleGoogleLogin}
+                    style={{ marginTop: 8 }}
+                  >
+                    {authLoading ? "Please wait..." : "Continue with Google"}
+                  </button>
+                  {authError && (
+                    <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#f87171" }}>
+                      {renderVal(authError)}
+                    </p>
+                  )}
+                  {authMessage && (
+                    <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#6ee7b7" }}>
+                      {renderVal(authMessage)}
+                    </p>
+                  )}
                 </div>
-                <button
-                  className="btn"
-                  type="button"
-                  onClick={handleLogout}
-                  style={{ marginTop: 12 }}
-                >
-                  Logout
-                </button>
-              
-          <div style={{ marginTop: "14px", padding: "12px", borderRadius: "10px", border: "1px solid rgba(148, 163, 184, 0.25)", backgroundColor: "rgba(15, 23, 42, 0.7)" }}>
-            <div style={{ fontSize: "12px", fontWeight: 700, color: "#fbbf24", marginBottom: "8px" }}>
-              Creator Song URL Player
-            </div>
-            <form onSubmit={handleCreatorStartSong} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              <input
-                type="url"
-                value={creatorUrl}
-                onChange={(e) => setCreatorUrl(e.target.value)}
-                placeholder="Suggested song ka direct .mp3 ya .mp4 URL paste karein..."
-                style={{ padding: "8px 10px", borderRadius: "8px", border: "1px solid #334155", backgroundColor: "#020617", color: "#f8fafc", fontSize: "13px" }}
-              />
-              <input
-                type="text"
-                value={creatorTitle}
-                onChange={(e) => setCreatorTitle(e.target.value)}
-                placeholder="Song ka naam (optional)"
-                style={{ padding: "8px 10px", borderRadius: "8px", border: "1px solid #334155", backgroundColor: "#020617", color: "#f8fafc", fontSize: "13px" }}
-              />
-              <button
-                type="submit"
-                style={{ padding: "9px 12px", borderRadius: "8px", border: "none", backgroundColor: "#10b981", color: "#042f2e", fontWeight: 700, cursor: "pointer", fontSize: "13px" }}
-              >
-                ▶ Paste & Start Song
-              </button>
-            </form>
-            {creatorMsg && (
-              <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#6ee7b7" }}>{renderVal(creatorMsg)}</p>
-            )}
-          </div>
-</div>
-            ) : (
-              {/* single unified auth card below */}
-            )}
-          </>
+              )}
+            </section>
         )}
       </main>
 
@@ -960,6 +1014,7 @@ return () => {
           </button>
         ))}
       </nav>
+      </>
 
       
 
@@ -1009,33 +1064,11 @@ return () => {
     >
       Stop BG Music
     </button>
-  </>
+      </>
 )}
-{!authUser && tab === "account" && (
-  <div style={{ maxWidth: "440px", width: "100%", margin: "24px auto", padding: "24px", borderRadius: "14px", background: "#141824", border: "1px solid rgba(255,255,255,0.1)", color: "#fff" }}>
-    <h3 style={{ margin: "0 0 18px 0", fontSize: "20px", fontWeight: 700 }}>Sign In to snakelive</h3>
 
-    <button
-      type="button"
-      onClick={handleGoogleLogin}
-      disabled={authLoading}
-      style={{ width: "100%", padding: "11px 14px", borderRadius: "8px", border: "1px solid #d1d5db", background: "#ffffff", color: "#111827", fontWeight: 600, fontSize: "14px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}
-    >
-      <span style={{ fontWeight: 800, color: "#4285F4" }}>G</span>
-      <span>{authLoading ? "Please wait..." : "Continue with Google"}</span>
-    </button>
-
-    <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "16px 0", color: "#9ca3af", fontSize: "11px", letterSpacing: "0.06em" }}>
-      <div style={{ flex: 1, height: "1px", background: "rgba(255,255,255,0.14)" }} />
-      <span>OR CONTINUE WITH EMAIL</span>
-      <div style={{ flex: 1, height: "1px", background: "rgba(255,255,255,0.14)" }} />
-    </div>
-
-    {authError && (
-      <div style={{ marginBottom: "12px", padding: "10px 12px", borderRadius: "8px", background: "rgba(239,68,68,0.16)", border: "1px solid rgba(239,68,68,0.4)", color: "#fca5a5", fontSize: "13px" }}>
-        {renderVal(authError)}
-      </div>
-    )}
+        {tab === "account" && !authUser && (
+          <div className="card" style={{ marginTop: "12px" }}>
     {authMessage && (
       <div style={{ marginBottom: "12px", padding: "10px 12px", borderRadius: "8px", background: "rgba(34,197,94,0.16)", border: "1px solid rgba(34,197,94,0.4)", color: "#86efac", fontSize: "13px" }}>
         {renderVal(authMessage)}
