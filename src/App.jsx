@@ -149,9 +149,6 @@ const addPost = async (e) => {
     }
   };
   if (typeof window !== 'undefined') window.addPost = addPost;
-  const handleLogout = async () => {
-  await supabase.auth.signOut();
-};
 
   useEffect(() => {
     const seen = localStorage.getItem(MUSIC_SEEN_KEY);
@@ -510,6 +507,10 @@ useEffect(() => {
       prev.includes(email) ? prev.filter((e) => e !== email) : [...prev, email]
     );
   };
+
+  const handleLogout = async () => {
+  await supabase.auth.signOut();
+};
 
   return (
     <div>
