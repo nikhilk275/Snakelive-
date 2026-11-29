@@ -83,47 +83,7 @@ function MusicModal({ isOpen, onClose, onOpen, isPlaying, setIsPlaying, creatorT
       if (typeof val === "object" && val.message) return String(val.message);
       return String(val);
     };
-const handleGoogleLogin = async () => {
-  setAuthError("");
-  setAuthMessage("");
-  setAuthLoading(true);
 
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: `${window.location.origin}/snakelive/`,
-    },
-  });
-
-  if (error) {
-    setAuthError(error.message);
-    setAuthLoading(false);
-  }
-};
-
-const handleEmailAuth = async (e) => {
-  e.preventDefault();
-  setAuthError("");
-  setAuthMessage("");
-  setAuthLoading(true);
-
-  if (authMode === "signup") {
-    const { error } = await supabase.auth.signUp({
-      email: authEmail,
-      password: authPassword,
-    });
-    if (error) setAuthError(error.message);
-    else setAuthMessage("Account ban gaya! Email verification link check karein.");
-  } else {
-    const { error } = await supabase.auth.signInWithPassword({
-      email: authEmail,
-      password: authPassword,
-    });
-    if (error) setAuthError(error.message);
-  }
-
-  setAuthLoading(false);
-};
 
 const addPost = async (e) => {
     e.preventDefault();
@@ -510,6 +470,48 @@ useEffect(() => {
 
   const handleLogout = async () => {
   await supabase.auth.signOut();
+};
+
+const handleGoogleLogin = async () => {
+  setAuthError("");
+  setAuthMessage("");
+  setAuthLoading(true);
+
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${window.location.origin}/snakelive/`,
+    },
+  });
+
+  if (error) {
+    setAuthError(error.message);
+    setAuthLoading(false);
+  }
+};
+
+const handleEmailAuth = async (e) => {
+  e.preventDefault();
+  setAuthError("");
+  setAuthMessage("");
+  setAuthLoading(true);
+
+  if (authMode === "signup") {
+    const { error } = await supabase.auth.signUp({
+      email: authEmail,
+      password: authPassword,
+    });
+    if (error) setAuthError(error.message);
+    else setAuthMessage("Account ban gaya! Email verification link check karein.");
+  } else {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: authEmail,
+      password: authPassword,
+    });
+    if (error) setAuthError(error.message);
+  }
+
+  setAuthLoading(false);
 };
 
   return (
