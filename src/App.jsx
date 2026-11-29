@@ -42,6 +42,12 @@ function MusicModal({ isOpen, onClose, onOpen, isPlaying, setIsPlaying, creatorT
   const [songTitle, setSongTitle] = useState("");
   const [artistName, setArtistName] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
+  const toSafeText = (val) => {
+      if (!val) return "";
+      if (typeof val === "string") return val;
+      if (typeof val === "object" && val.message) return String(val.message);
+      return String(val);
+    };
 const handleGoogleLogin = async () => {
   setAuthError("");
   setAuthMessage("");
@@ -992,12 +998,12 @@ return () => {
 
     {authError && (
       <div style={{ marginBottom: "12px", padding: "10px 12px", borderRadius: "8px", background: "rgba(239,68,68,0.16)", border: "1px solid rgba(239,68,68,0.4)", color: "#fca5a5", fontSize: "13px" }}>
-        {authError}
+        {toSafeText(authError)}
       </div>
     )}
     {authMessage && (
       <div style={{ marginBottom: "12px", padding: "10px 12px", borderRadius: "8px", background: "rgba(34,197,94,0.16)", border: "1px solid rgba(34,197,94,0.4)", color: "#86efac", fontSize: "13px" }}>
-        {authMessage}
+        {toSafeText(authMessage)}
       </div>
     )}
 
