@@ -546,39 +546,93 @@ return () => {
           <div className="space-y-1">
             <h1 className="text-2xl font-bold text-white tracking-tight">Your feed</h1>
             <p className="text-xs text-slate-400">A little inspiration. A lot of connection.</p>
-          {!user && (
-            <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 6, opacity: 0.85 }}>
-              Public preview: abhi demo posts dikh rahe hain; launch ke time inhe hata kar real user posts aayenge.
-            </div>
-          )}
+
           </div>
 
-{user && (
-            <div style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 8 }}>
-                Stories (Following)
-              </div>
+          {user && (
+            <div
+              style={{
+                background: "#121824",
+                border: "1px solid rgba(148,163,184,0.14)",
+                borderRadius: 16,
+                padding: "12px 14px",
+                marginBottom: 14,
+              }}
+            >
               {following.length === 0 ? (
-                <div style={{ fontSize: 12, color: "#64748b", padding: "8px 0" }}>
-                  Abhi kisi ko follow nahi kiya gaya hai. Kisi creator ko follow karein, tab uski story yahan dikhengi.
+                <div style={{ fontSize: 12, color: "#94a3b8" }}>
+                  Kisi ko follow karein, tab uski story yahan dikhengi.
                 </div>
               ) : (
-                <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 4 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 14,
+                    overflowX: "auto",
+                    paddingBottom: 2,
+                  }}
+                >
                   {following.map((person) => (
-                    <div key={person} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, flexShrink: 0 }}>
-                      <div style={{ width: 46, height: 46, borderRadius: "999px", padding: 2, background: "linear-gradient(45deg, #2dd4bf, #10b981)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <div style={{ width: "100%", height: "100%", borderRadius: "999px", background: "#161f2e", color: "#5eead4", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700 }}>
+                    <div
+                      key={person}
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        gap: 6,
+                        flexShrink: 0,
+                        minWidth: 56,
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 48,
+                          height: 48,
+                          borderRadius: "999px",
+                          padding: 2,
+                          background: "linear-gradient(135deg, #2dd4bf, #10b981)",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            borderRadius: "999px",
+                            background: "#161f2e",
+                            color: "#5eead4",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: 12,
+                            fontWeight: 700,
+                          }}
+                        >
                           {person.slice(0, 2).toUpperCase()}
                         </div>
                       </div>
-                      <span style={{ fontSize: 11, color: "#cbd5e1" }}>{person}</span>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          color: "#cbd5e1",
+                          maxWidth: 68,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {person}
+                      </span>
                     </div>
                   ))}
                 </div>
               )}
             </div>
           )}
-        </div>
             <form className="form" onSubmit={addPost}>
               <input
                 className="input"
@@ -649,8 +703,8 @@ return () => {
                 <div>{p.cap}</div>
               </div>
             ))}
-          </>
-        )}
+          </div>
+          </>)}
 
         {tab === "live" && (
           <>
