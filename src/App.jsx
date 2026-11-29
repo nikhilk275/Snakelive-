@@ -1075,31 +1075,78 @@ return () => {
       </div>
     )}
 
-    <form onSubmit={handleEmailAuth} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-      <input
-        type="email"
-        placeholder="Email address"
-        value={authEmail}
-        onChange={(e) => setAuthEmail(e.target.value)}
-        required
-        style={{ width: "100%", padding: "11px 12px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.16)", background: "#0d1017", color: "#fff", fontSize: "14px", boxSizing: "border-box" }}
-      />
-      <input
-        type="password"
-        placeholder="Password"
-        value={authPassword}
-        onChange={(e) => setAuthPassword(e.target.value)}
-        required
-        style={{ width: "100%", padding: "11px 12px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.16)", background: "#0d1017", color: "#fff", fontSize: "14px", boxSizing: "border-box" }}
-      />
-      <button
-        type="submit"
-        disabled={authLoading}
-        style={{ width: "100%", padding: "11px 14px", marginTop: "4px", borderRadius: "8px", border: "none", background: "#6366f1", color: "#ffffff", fontWeight: 600, fontSize: "14px", cursor: "pointer" }}
-      >
-        {authLoading ? "Please wait..." : authMode === "signup" ? "Sign Up" : "Sign In"}
-      </button>
-    </form>
+    <form
+                  onSubmit={handleEmailAuth}
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "12px",
+                  }}
+                >
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <label style={{ fontSize: "13px", color: "#cbd5e1", fontWeight: 500 }}>
+                      Email address
+                    </label>
+                    <input
+                      type="email"
+                      placeholder="Email address"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      required
+                      style={{
+                        width: "100%",
+                        padding: "11px 12px",
+                        borderRadius: "8px",
+                        border: "1px solid rgba(255,255,255,0.16)",
+                        background: "#0d1017",
+                        color: "#fff",
+                        fontSize: "14px",
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <label style={{ fontSize: "13px", color: "#cbd5e1", fontWeight: 500 }}>
+                      Password
+                    </label>
+                    <input
+                      type="password"
+                      placeholder="Password"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      required
+                      style={{
+                        width: "100%",
+                        padding: "11px 12px",
+                        borderRadius: "8px",
+                        border: "1px solid rgba(255,255,255,0.16)",
+                        background: "#0d1017",
+                        color: "#fff",
+                        fontSize: "14px",
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={authLoading}
+                    style={{
+                      width: "100%",
+                      padding: "11px 14px",
+                      marginTop: "4px",
+                      borderRadius: "8px",
+                      background: "#6366f1",
+                      color: "#ffffff",
+                      fontWeight: 600,
+                      fontSize: "14px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {authLoading ? "Please wait..." : authMode === "signup" ? "Sign Up" : "Sign In"}
+                  </button>
+                </form>
 
     <div style={{ marginTop: "14px", fontSize: "13px", color: "#93c5fd" }}>
       <button
