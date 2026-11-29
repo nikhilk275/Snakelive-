@@ -759,7 +759,7 @@ return () => {
                             fontWeight: 700,
                           }}
                         >
-                          {person.slice(0, 2).toUpperCase()}
+                          {renderVal(person).slice(0, 2).toUpperCase()}
                         </div>
                       </div>
                       <span
@@ -847,7 +847,7 @@ return () => {
                     </button>
                   )}
                 </div>
-                <div>{p.cap}</div>
+                <div>{renderVal(p.cap)}</div>
               </div>
             ))}
           </div>
@@ -860,7 +860,7 @@ return () => {
               <div className="card" key={s.id}>
                 <div style={{ fontWeight: 600 }}>{s.title}</div>
                 <div className="meta" style={{ marginTop: 4 }}>
-                  {s.plat}
+                  {renderVal(s.plat)}
                 </div>
               </div>
             ))}
