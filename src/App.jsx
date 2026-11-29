@@ -459,13 +459,18 @@ useEffect(() => {
     React.useEffect(() => {
       if (!isCreator) {
         setCreatorTrack(null);
-        setIsMusicOpen(false);
-        setIsPlaying(false);
       }
     }, [isCreator]);
 
   const [isMusicOpen, setIsMusicOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [showWelcome, setShowWelcome] = React.useState(() => {
+    try { return !localStorage.getItem("snakelive_welcome_seen"); } catch (e) { return false; }
+  });
+  const closeWelcome = () => {
+    try { localStorage.setItem("snakelive_welcome_seen", "1"); } catch (e) {}
+    setShowWelcome(false);
+  };
   const handleOpenMusic = React.useCallback(() => setIsMusicOpen(true), []);
   const handleCloseMusic = React.useCallback(() => setIsMusicOpen(false), []);
   const addPost = typeof window !== 'undefined' ? window.addPost : undefined;
@@ -524,11 +529,20 @@ const handleEmailAuth = async (e) => {
 
   return (
     <div>
+        {showWelcome && (
+          <div style={{ position: "fixed", inset: 0, zIndex: 9998, background: "rgba(2,6,23,0.8)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+            <div style={{ background: "#0f172a", border: "1px solid rgba(148,163,184,0.3)", borderRadius: 14, padding: 20, maxWidth: 360, width: "100%" }}>
+              <h3 style={{ margin: "0 0 8px" }}>Welcome to snakelive</h3>
+              <p style={{ margin: "0 0 14px", fontSize: 14, color: "#94a3b8" }}>Music sunein ya apna favorite song suggest karein.</p>
+              <button type="button" onClick={() => { closeWelcome(); setIsMusicOpen(true); }} style={{ width: "100%", padding: "10px 12px", marginBottom: 8, borderRadius: 8, border: "none", background: "#10b981", color: "#042f2e", fontWeight: 700, cursor: "pointer" }}>Play Song</button>
+              <button type="button" onClick={() => { closeWelcome(); setIsMusicOpen(true); }} style={{ width: "100%", padding: "10px 12px", marginBottom: 8, borderRadius: 8, border: "1px solid #334155", background: "transparent", color: "#e2e8f0", cursor: "pointer" }}>Suggest your favorite song</button>
+              <button type="button" onClick={closeWelcome} style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: 13 }}>Skip</button>
+            </div>
+          </div>
+        )}
       <header className="topbar">
         <span className="brand">snakelive</span>
-{isCreator && (
   <button type="button" onClick={() => setIsMusicOpen(true)} style={{ backgroundColor: isPlaying ? "#10b981" : "#1e293b", color: isPlaying ? "#042f2e" : "#e2e8f0", border: "1px solid rgba(148, 163, 184, 0.3)", borderRadius: "999px", padding: "4px 10px", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>{isPlaying ? "♪ Music On" : "♪ Music"}</button>
-)}
       </header>
 
       <>
@@ -1009,8 +1023,6 @@ const handleEmailAuth = async (e) => {
   </div>
 )}
 
-{isCreator && (
   <MusicModal creatorTrack={creatorTrack} isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} isCreator={isCreator} />
-)}
     </div>);
 }
