@@ -752,6 +752,7 @@ const handleEmailAuth = async (e) => {
                     Logout
                   </button>
 
+                  {isCreator && (
                   <div
                     style={{
                       marginTop: "14px",
@@ -815,6 +816,7 @@ const handleEmailAuth = async (e) => {
                       </p>
                     )}
                   </div>
+                  )}
                 </div>
               ) : (
                 <div>
