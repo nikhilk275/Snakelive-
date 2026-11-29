@@ -456,6 +456,14 @@ useEffect(() => {
       }
     } catch (_) {}
   }, [isCreator]);
+    React.useEffect(() => {
+      if (!isCreator) {
+        setCreatorTrack(null);
+        setIsMusicOpen(false);
+        setIsPlaying(false);
+      }
+    }, [isCreator]);
+
   const [isMusicOpen, setIsMusicOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const handleOpenMusic = React.useCallback(() => setIsMusicOpen(true), []);
@@ -854,7 +862,7 @@ const handleEmailAuth = async (e) => {
       
 
 
-{creatorTrack?.ytEmbedUrl && (
+{isCreator && creatorTrack?.ytEmbedUrl && (
   <>
     <div
       id="creator-persistent-yt-player"
@@ -999,6 +1007,8 @@ const handleEmailAuth = async (e) => {
   </div>
 )}
 
-<MusicModal creatorTrack={creatorTrack} isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} isCreator={isCreator} />
+{isCreator && (
+  <MusicModal creatorTrack={creatorTrack} isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} isCreator={isCreator} />
+)}
     </div>);
 }
