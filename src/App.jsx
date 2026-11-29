@@ -67,7 +67,7 @@ const DEFAULT_MUSIC_TRACKS = [
   },
 ];
 
-function MusicModal({ isOpen, onClose, onOpen, isPlaying, setIsPlaying, creatorTrack, authUser }) {
+function MusicModal({ isOpen, onClose, onOpen, isPlaying, setIsPlaying, creatorTrack, isCreator }) {
   const audioRef = useRef(null);
   const [baseTracks, setBaseTracks] = useState(DEFAULT_MUSIC_TRACKS);
   const tracks = creatorTrack ? [creatorTrack, ...baseTracks] : baseTracks;
@@ -677,6 +677,25 @@ return () => {
     }
   };
 
+  const [isCreator, setIsCreator] = useState(() => {
+    try {
+      if (window.location.hash === "#creator") {
+        localStorage.setItem("snakelive_creator_mode", "1");
+        return true;
+      }
+      return localStorage.getItem("snakelive_creator_mode") === "1";
+    } catch (_) {
+      return false;
+    }
+  });
+  React.useEffect(() => {
+    if (authUser) {
+      setIsCreator(true);
+      try {
+        localStorage.setItem("snakelive_creator_mode", "1");
+      } catch (_) {}
+    }
+  }, [authUser]);
   const [isMusicOpen, setIsMusicOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const handleOpenMusic = React.useCallback(() => setIsMusicOpen(true), []);
@@ -685,7 +704,7 @@ return () => {
     <div>
       <header className="topbar">
         <span className="brand">snakelive</span>
-{authUser && (
+{isCreator && (
   <button type="button" onClick={() => setIsMusicOpen(true)} style={{ backgroundColor: isPlaying ? "#10b981" : "#1e293b", color: isPlaying ? "#042f2e" : "#e2e8f0", border: "1px solid rgba(148, 163, 184, 0.3)", borderRadius: "999px", padding: "4px 10px", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>{isPlaying ? "♪ Music On" : "♪ Music"}</button>
 )}
       </header>
@@ -1166,6 +1185,6 @@ return () => {
   </div>
 )}
 
-<MusicModal creatorTrack={creatorTrack} isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} authUser={authUser} />
+<MusicModal creatorTrack={creatorTrack} isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} isCreator={isCreator} />
     </div>);
 }
