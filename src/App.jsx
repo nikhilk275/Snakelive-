@@ -356,6 +356,32 @@ export default function App() {
   const [statusMsg, setStatusMsg] = useState("");
 
   const [user, setUser] = useState(null);
+  const [following, setFollowing] = React.useState([]);
+
+  React.useEffect(() => {
+    if (!user?.id) {
+      setFollowing([]);
+      return;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(`snakelive_following_${user.id}`) || "[]");
+      setFollowing(Array.isArray(saved) ? saved : []);
+    } catch (_) {
+      setFollowing([]);
+    }
+  }, [user]);
+
+  const toggleFollow = (creatorName) => {
+    if (!user?.id || !creatorName) return;
+    setFollowing((prev) => {
+      const exists = prev.includes(creatorName);
+      const next = exists ? prev.filter((item) => item !== creatorName) : [...prev, creatorName];
+      try {
+        localStorage.setItem(`snakelive_following_${user.id}`, JSON.stringify(next));
+      } catch (_) {}
+      return next;
+    });
+  };
   const [authMode, setAuthMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -400,6 +426,8 @@ return () => {
     } catch (_) {}
   };
 
+  const [visibility, setVisibility] = React.useState("public");
+
   const addPost = async (e) => {
     e.preventDefault();
     setStatusMsg("");
@@ -412,10 +440,18 @@ return () => {
 
     setPosting(true);
     try {
-      const { error } = await supabase.from("posts").insert({
+      let { error } = await supabase.from("posts").insert({
         content: text.trim(),
         user_id: user.id,
+        visibility,
       });
+      if (error && String(error.message || "").toLowerCase().includes("visibility")) {
+        const resFallback = await supabase.from("posts").insert({
+          content: text.trim(),
+          user_id: user.id,
+        });
+        error = resFallback.error;
+      }
 
       if (error) {
         setStatusMsg(error.message);
@@ -512,25 +548,31 @@ return () => {
             <p className="text-xs text-slate-400">A little inspiration. A lot of connection.</p>
           </div>
 
-          <div className="flex items-center space-x-3 overflow-x-auto pb-2 scrollbar-none">
-            {[
-              { name: "Your story", avatar: "Ys", active: false },
-              { name: "Maya", avatar: "M", active: true },
-              { name: "Jordan", avatar: "J", active: true },
-              { name: "Nina", avatar: "N", active: true },
-              { name: "Lucas", avatar: "L", active: true },
-              { name: "Sofia", avatar: "S", active: false },
-            ].map((st, i) => (
-              <div key={i} className="flex flex-col items-center space-y-1 flex-shrink-0">
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center p-[2px] ${st.active ? "bg-gradient-to-tr from-teal-400 to-emerald-500" : "border border-slate-700"}`}>
-                  <div className="w-full h-full bg-[#161f2e] rounded-full flex items-center justify-center text-teal-300 text-xs font-semibold">
-                    {st.avatar}
-                  </div>
-                </div>
-                <span className="text-[10px] text-slate-400">{st.name}</span>
+{user && (
+            <div style={{ marginBottom: 14 }}>
+              <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 8 }}>
+                Stories (Following)
               </div>
-            ))}
-          </div>
+              {following.length === 0 ? (
+                <div style={{ fontSize: 12, color: "#64748b", padding: "8px 0" }}>
+                  Abhi kisi ko follow nahi kiya gaya hai. Kisi creator ko follow karein, tab uski story yahan dikhengi.
+                </div>
+              ) : (
+                <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 4 }}>
+                  {following.map((person) => (
+                    <div key={person} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, flexShrink: 0 }}>
+                      <div style={{ width: 46, height: 46, borderRadius: "999px", padding: 2, background: "linear-gradient(45deg, #2dd4bf, #10b981)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <div style={{ width: "100%", height: "100%", borderRadius: "999px", background: "#161f2e", color: "#5eead4", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700 }}>
+                          {person.slice(0, 2).toUpperCase()}
+                        </div>
+                      </div>
+                      <span style={{ fontSize: 11, color: "#cbd5e1" }}>{person}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
             <form className="form" onSubmit={addPost}>
               <input
@@ -554,10 +596,36 @@ return () => {
               </div>
             )}
 
-            {posts.map((p) => (
+            {posts
+            .filter((p) => {
+              const vis = p.visibility || "public";
+              if (vis === "personal") {
+                return Boolean(user && p.user_id && p.user_id === user.id);
+              }
+              return true;
+            })
+            .map((p) => (
               <div className="card" key={p.id}>
                 <div className="meta">
                   {p.user} · {p.loc}
+                  {user && p.user && p.user !== user.email && (
+                    <button
+                      type="button"
+                      onClick={() => toggleFollow(p.user)}
+                      style={{
+                        marginLeft: 8,
+                        padding: "2px 8px",
+                        borderRadius: 999,
+                        fontSize: 11,
+                        cursor: "pointer",
+                        border: "1px solid rgba(45, 212, 191, 0.35)",
+                        background: following.includes(p.user) ? "rgba(16, 185, 129, 0.2)" : "transparent",
+                        color: following.includes(p.user) ? "#6ee7b7" : "#5eead4",
+                      }}
+                    >
+                      {following.includes(p.user) ? "Following" : "Follow"}
+                    </button>
+                  )}
                 </div>
                 <div>{p.cap}</div>
               </div>
