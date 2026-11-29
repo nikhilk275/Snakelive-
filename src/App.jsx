@@ -506,7 +506,32 @@ return () => {
       <main className="container">
         {tab === "home" && (
           <>
-            <h1>Your feed</h1>
+            <div className="space-y-6">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold text-white tracking-tight">Your feed</h1>
+            <p className="text-xs text-slate-400">A little inspiration. A lot of connection.</p>
+          </div>
+
+          <div className="flex items-center space-x-3 overflow-x-auto pb-2 scrollbar-none">
+            {[
+              { name: "Your story", avatar: "Ys", active: false },
+              { name: "Maya", avatar: "M", active: true },
+              { name: "Jordan", avatar: "J", active: true },
+              { name: "Nina", avatar: "N", active: true },
+              { name: "Lucas", avatar: "L", active: true },
+              { name: "Sofia", avatar: "S", active: false },
+            ].map((st, i) => (
+              <div key={i} className="flex flex-col items-center space-y-1 flex-shrink-0">
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center p-[2px] ${st.active ? "bg-gradient-to-tr from-teal-400 to-emerald-500" : "border border-slate-700"}`}>
+                  <div className="w-full h-full bg-[#161f2e] rounded-full flex items-center justify-center text-teal-300 text-xs font-semibold">
+                    {st.avatar}
+                  </div>
+                </div>
+                <span className="text-[10px] text-slate-400">{st.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
             <form className="form" onSubmit={addPost}>
               <input
                 className="input"
