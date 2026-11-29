@@ -7,8 +7,14 @@ function renderVal(v) {
   if (typeof v === "string" || typeof v === "number") return String(v);
   if (Array.isArray(v)) return v.map(renderVal).join(", ");
   if (typeof v === "object") {
-    if (v.message) return String(v.message);
-    try { return JSON.stringify(v); } catch { return ""; }
+    if (typeof v.message === "string") return v.message;
+    if (v.message && typeof v.message === "object") return renderVal(v.message);
+    try {
+      const s = JSON.stringify(v);
+      return s && s !== "{}" ? s : "";
+    } catch {
+      return "";
+    }
   }
   return String(v);
 }
