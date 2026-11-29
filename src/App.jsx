@@ -970,7 +970,7 @@ return () => {
     </button>
   </>
 )}
-{!authUser && activeTab === "account" && (
+{!authUser && tab === "account" && (
   <div style={{ maxWidth: "440px", width: "100%", margin: "24px auto", padding: "24px", borderRadius: "14px", background: "#141824", border: "1px solid rgba(255,255,255,0.1)", color: "#fff" }}>
     <h3 style={{ margin: "0 0 18px 0", fontSize: "20px", fontWeight: 700 }}>Sign In to snakelive</h3>
 
