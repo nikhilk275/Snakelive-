@@ -5,16 +5,14 @@ import "./index.css";
 function renderVal(v) {
   if (v === null || v === undefined || typeof v === "boolean") return "";
   if (typeof v === "string" || typeof v === "number") return String(v);
-  if (Array.isArray(v)) return v.map(renderVal).join(", ");
+  if (Array.isArray(v)) return v.map(renderVal).filter(Boolean).join(", ");
   if (typeof v === "object") {
-    if (typeof v.message === "string") return v.message;
-    if (v.message && typeof v.message === "object") return renderVal(v.message);
-    try {
-      const s = JSON.stringify(v);
-      return s && s !== "{}" ? s : "";
-    } catch {
-      return "";
-    }
+    if (v.email && typeof v.email === "string") return v.email;
+    if (v.name && typeof v.name === "string") return v.name;
+    if (v.title && typeof v.title === "string") return v.title;
+    const keys = Object.keys(v);
+    if (keys.length === 0) return "";
+    return keys.map((k) => `${k}: ${renderVal(v[k])}`).join(", ");
   }
   return String(v);
 }
@@ -725,7 +723,7 @@ return () => {
                 >
                   {following.map((person) => (
                     <div
-                      key={person}
+                      key={renderVal(person)}
                       style={{
                         display: "flex",
                         flexDirection: "column",
@@ -774,7 +772,7 @@ return () => {
                           whiteSpace: "nowrap",
                         }}
                       >
-                        {person}
+                        {renderVal(person)}
                       </span>
                     </div>
                   ))}
