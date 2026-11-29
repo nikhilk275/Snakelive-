@@ -902,87 +902,7 @@ return () => {
           </div>
 </div>
             ) : (
-              <div className="card">
-                <div style={{ fontWeight: 600, marginBottom: 8 }}>
-                  {authMode === "login" ? "Login to snakelive" : "Create snakelive Account"}
-                </div>
-
-                <form className="form" onSubmit={handleAuth} style={{ flexDirection: "column", gap: 8 }}>
-                  <input
-                    className="input"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Email address"
-                  />
-                  <input
-                    className="input"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password (min 6 chars)"
-                  />
-                  <button className="btn" type="submit" disabled={authLoading}>
-                    {authLoading
-                      ? "Please wait..."
-                      : authMode === "login"
-                      ? "Login"
-                      : "Sign Up"}
-                  </button>
-                </form>
-
-                <button
-                  className="btn"
-                  type="button"
-                  onClick={() => {
-                    setAuthMode(authMode === "login" ? "signup" : "login");
-                    setAuthMsg("");
-                  }}
-                  style={{ marginTop: 10 }}
-                >
-                  {authMode === "login"
-                    ? "Naya account banana hai? Sign Up"
-                    : "Pehle se account hai? Login"}
-                </button>
-<div id="creator-song-url-player" style={{ marginTop: "16px", padding: "14px", borderRadius: "12px", border: "1px solid rgba(148, 163, 184, 0.25)", backgroundColor: "#0f172a" }}>
-  <div style={{ fontSize: "13px", fontWeight: 700, color: "#fbbf24", marginBottom: "8px" }}>
-    Creator Song URL Player
-  </div>
-  <form onSubmit={handleCreatorStartSong} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-    <input
-      type="url"
-      value={creatorUrl}
-      onChange={(e) => setCreatorUrl(e.target.value)}
-      placeholder="Suggested song ka direct .mp3 ya .mp4 URL paste karein..."
-      style={{ padding: "9px 11px", borderRadius: "8px", border: "1px solid #334155", backgroundColor: "#020617", color: "#f8fafc", fontSize: "13px" }}
-    />
-    <input
-      type="text"
-      value={creatorTitle}
-      onChange={(e) => setCreatorTitle(e.target.value)}
-      placeholder="Song ka naam (optional)"
-      style={{ padding: "9px 11px", borderRadius: "8px", border: "1px solid #334155", backgroundColor: "#020617", color: "#f8fafc", fontSize: "13px" }}
-    />
-    <button
-      type="submit"
-      style={{ padding: "10px 12px", borderRadius: "8px", border: "none", backgroundColor: "#10b981", color: "#042f2e", fontWeight: 700, cursor: "pointer", fontSize: "13px" }}
-    >
-      ▶ Paste & Start Song
-    </button>
-  </form>
-  {creatorMsg && (
-    <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#6ee7b7" }}>{creatorMsg}</p>
-  )}
-</div>
-
-
-
-                {authMsg && (
-                  <div className="meta" style={{ marginTop: 10 }}>
-                    {authMsg}
-                  </div>
-                )}
-              </div>
+              {/* single unified auth card below */}
             )}
           </>
         )}
@@ -1050,57 +970,76 @@ return () => {
     </button>
   </>
 )}
-{!authUser && (
-  <div style={{ padding: "16px", margin: "12px", borderRadius: "12px", background: "#111827", color: "#fff", border: "1px solid #374151" }}>
-    <h3 style={{ marginBottom: "10px" }}>
-      {authMode === "signup" ? "Create Account" : "Sign In to snakelive"}
-    </h3>
+{!authUser && activeTab === "account" && (
+  <div style={{ maxWidth: "440px", width: "100%", margin: "24px auto", padding: "24px", borderRadius: "14px", background: "#141824", border: "1px solid rgba(255,255,255,0.1)", color: "#fff" }}>
+    <h3 style={{ margin: "0 0 18px 0", fontSize: "20px", fontWeight: 700 }}>Sign In to snakelive</h3>
 
     <button
       type="button"
       onClick={handleGoogleLogin}
       disabled={authLoading}
-      style={{ width: "100%", padding: "10px", borderRadius: "8px", background: "#fff", color: "#000", fontWeight: 600, marginBottom: "10px", cursor: "pointer" }}
+      style={{ width: "100%", padding: "11px 14px", borderRadius: "8px", border: "1px solid #d1d5db", background: "#ffffff", color: "#111827", fontWeight: 600, fontSize: "14px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}
     >
-      Continue with Google
+      <span style={{ fontWeight: 800, color: "#4285F4" }}>G</span>
+      <span>{authLoading ? "Please wait..." : "Continue with Google"}</span>
     </button>
 
-    <form onSubmit={handleEmailAuth} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "16px 0", color: "#9ca3af", fontSize: "11px", letterSpacing: "0.06em" }}>
+      <div style={{ flex: 1, height: "1px", background: "rgba(255,255,255,0.14)" }} />
+      <span>OR CONTINUE WITH EMAIL</span>
+      <div style={{ flex: 1, height: "1px", background: "rgba(255,255,255,0.14)" }} />
+    </div>
+
+    {authError && (
+      <div style={{ marginBottom: "12px", padding: "10px 12px", borderRadius: "8px", background: "rgba(239,68,68,0.16)", border: "1px solid rgba(239,68,68,0.4)", color: "#fca5a5", fontSize: "13px" }}>
+        {authError}
+      </div>
+    )}
+    {authMessage && (
+      <div style={{ marginBottom: "12px", padding: "10px 12px", borderRadius: "8px", background: "rgba(34,197,94,0.16)", border: "1px solid rgba(34,197,94,0.4)", color: "#86efac", fontSize: "13px" }}>
+        {authMessage}
+      </div>
+    )}
+
+    <form onSubmit={handleEmailAuth} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
       <input
         type="email"
-        required
-        placeholder="Email"
+        placeholder="Email address"
         value={authEmail}
         onChange={(e) => setAuthEmail(e.target.value)}
-        style={{ padding: "8px", borderRadius: "6px", color: "#000" }}
+        required
+        style={{ width: "100%", padding: "11px 12px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.16)", background: "#0d1017", color: "#fff", fontSize: "14px", boxSizing: "border-box" }}
       />
       <input
         type="password"
-        required
         placeholder="Password"
         value={authPassword}
         onChange={(e) => setAuthPassword(e.target.value)}
-        style={{ padding: "8px", borderRadius: "6px", color: "#000" }}
+        required
+        style={{ width: "100%", padding: "11px 12px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.16)", background: "#0d1017", color: "#fff", fontSize: "14px", boxSizing: "border-box" }}
       />
       <button
         type="submit"
         disabled={authLoading}
-        style={{ padding: "10px", borderRadius: "8px", background: "#4f46e5", color: "#fff", fontWeight: 600, cursor: "pointer" }}
+        style={{ width: "100%", padding: "11px 14px", marginTop: "4px", borderRadius: "8px", border: "none", background: "#6366f1", color: "#ffffff", fontWeight: 600, fontSize: "14px", cursor: "pointer" }}
       >
         {authLoading ? "Please wait..." : authMode === "signup" ? "Sign Up" : "Sign In"}
       </button>
     </form>
 
-    {authError && <p style={{ color: "#f87171", fontSize: "12px", marginTop: "6px" }}>{authError}</p>}
-    {authMessage && <p style={{ color: "#34d399", fontSize: "12px", marginTop: "6px" }}>{authMessage}</p>}
-
-    <button
-      type="button"
-      onClick={() => setAuthMode(authMode === "signup" ? "login" : "signup")}
-      style={{ marginTop: "8px", background: "transparent", color: "#93c5fd", border: 0, cursor: "pointer", fontSize: "12px" }}
-    >
-      {authMode === "signup" ? "Pehle se account hai? Sign In" : "Naya account banana hai? Sign Up"}
-    </button>
+    <div style={{ marginTop: "14px", fontSize: "13px", color: "#93c5fd" }}>
+      <button
+        type="button"
+        onClick={() => {
+          setAuthError("");
+          setAuthMessage("");
+          setAuthMode(authMode === "signup" ? "login" : "signup");
+        }}
+        style={{ background: "none", border: "none", padding: 0, color: "#93c5fd", cursor: "pointer", textDecoration: "underline", fontSize: "13px" }}
+      >
+        {authMode === "signup" ? "Pehle se account hai? Sign In" : "Naya account banana hai? Sign Up"}
+      </button>
+    </div>
   </div>
 )}
 
