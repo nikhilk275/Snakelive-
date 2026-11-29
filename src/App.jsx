@@ -42,21 +42,51 @@ function MusicModal({ isOpen, onClose, onOpen, isPlaying, setIsPlaying, creatorT
   const [songTitle, setSongTitle] = useState("");
   const [artistName, setArtistName] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
+const handleGoogleLogin = async () => {
+  setAuthError("");
+  setAuthMessage("");
+  setAuthLoading(true);
 
-  useEffect(() => {
-    let active = true;
-    fetch("/Snakelive-/music/playlist.json")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && Array.isArray(data) && data.length > 0) {
-          setTracks(data);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${window.location.origin}/snakelive/`,
+    },
+  });
+
+  if (error) {
+    setAuthError(error.message);
+    setAuthLoading(false);
+  }
+};
+
+const handleEmailAuth = async (e) => {
+  e.preventDefault();
+  setAuthError("");
+  setAuthMessage("");
+  setAuthLoading(true);
+
+  if (authMode === "signup") {
+    const { error } = await supabase.auth.signUp({
+      email: authEmail,
+      password: authPassword,
+    });
+    if (error) setAuthError(error.message);
+    else setAuthMessage("Account ban gaya! Email verification link check karein.");
+  } else {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: authEmail,
+      password: authPassword,
+    });
+    if (error) setAuthError(error.message);
+  }
+
+  setAuthLoading(false);
+};
+
+const handleLogout = async () => {
+  await supabase.auth.signOut();
+};
 
   useEffect(() => {
     const seen = localStorage.getItem(MUSIC_SEEN_KEY);
@@ -312,6 +342,38 @@ function extractYouTubeId(url) {
 }
 
 export default function App() {
+  const [authUser, setAuthUser] = useState(null);
+  useEffect(() => {
+    let active = true;
+    fetch("/Snakelive-/music/playlist.json")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && Array.isArray(data) && data.length > 0) {
+          setTracks(data);
+        }
+      })
+      .catch(() => {});
+}, []);
+
+  const [authMode, setAuthMode] = useState("login"); // "login" ya "signup"
+const [authEmail, setAuthEmail] = useState("");
+const [authPassword, setAuthPassword] = useState("");
+const [authLoading, setAuthLoading] = useState(false);
+const [authMessage, setAuthMessage] = useState("");
+const [authError, setAuthError] = useState("");
+
+useEffect(() => {
+  supabase.auth.getSession().then(({ data }) => {
+    setAuthUser(data?.session?.user ?? null);
+  });
+
+  const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    setAuthUser(session?.user ?? null);
+  });
+
+  return () => listener?.subscription?.unsubscribe();
+}, []);
+
   const [creatorUrl, setCreatorUrl] = useState("");
   const [creatorTitle, setCreatorTitle] = useState("");
   const [creatorTrack, setCreatorTrack] = useState(null);
@@ -382,10 +444,8 @@ export default function App() {
       return next;
     });
   };
-  const [authMode, setAuthMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [authLoading, setAuthLoading] = useState(false);
   const [authMsg, setAuthMsg] = useState("");
 
   useEffect(() => {
@@ -514,6 +574,52 @@ return () => {
       }
     } catch (err) {
       setAuthMsg(err?.message || "Request complete nahi ho payi. Thodi der baad try karein.");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    try {
+      setAuthError("");
+      setAuthMessage("");
+      setAuthLoading(true);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin + window.location.pathname,
+        },
+      });
+      if (error) setAuthError(error.message);
+    } catch (err) {
+      setAuthError(err?.message || "Google login failed");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleEmailAuth = async (e) => {
+    e.preventDefault();
+    try {
+      setAuthError("");
+      setAuthMessage("");
+      setAuthLoading(true);
+      if (authMode === "signup") {
+        const { error } = await supabase.auth.signUp({
+          email: authEmail,
+          password: authPassword,
+        });
+        if (error) setAuthError(error.message);
+        else setAuthMessage("Account created! Check your email if confirmation is enabled.");
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: authEmail,
+          password: authPassword,
+        });
+        if (error) setAuthError(error.message);
+      }
+    } catch (err) {
+      setAuthError(err?.message || "Authentication failed");
     } finally {
       setAuthLoading(false);
     }
@@ -944,6 +1050,60 @@ return () => {
     </button>
   </>
 )}
+{!authUser && (
+  <div style={{ padding: "16px", margin: "12px", borderRadius: "12px", background: "#111827", color: "#fff", border: "1px solid #374151" }}>
+    <h3 style={{ marginBottom: "10px" }}>
+      {authMode === "signup" ? "Create Account" : "Sign In to snakelive"}
+    </h3>
+
+    <button
+      type="button"
+      onClick={handleGoogleLogin}
+      disabled={authLoading}
+      style={{ width: "100%", padding: "10px", borderRadius: "8px", background: "#fff", color: "#000", fontWeight: 600, marginBottom: "10px", cursor: "pointer" }}
+    >
+      Continue with Google
+    </button>
+
+    <form onSubmit={handleEmailAuth} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      <input
+        type="email"
+        required
+        placeholder="Email"
+        value={authEmail}
+        onChange={(e) => setAuthEmail(e.target.value)}
+        style={{ padding: "8px", borderRadius: "6px", color: "#000" }}
+      />
+      <input
+        type="password"
+        required
+        placeholder="Password"
+        value={authPassword}
+        onChange={(e) => setAuthPassword(e.target.value)}
+        style={{ padding: "8px", borderRadius: "6px", color: "#000" }}
+      />
+      <button
+        type="submit"
+        disabled={authLoading}
+        style={{ padding: "10px", borderRadius: "8px", background: "#4f46e5", color: "#fff", fontWeight: 600, cursor: "pointer" }}
+      >
+        {authLoading ? "Please wait..." : authMode === "signup" ? "Sign Up" : "Sign In"}
+      </button>
+    </form>
+
+    {authError && <p style={{ color: "#f87171", fontSize: "12px", marginTop: "6px" }}>{authError}</p>}
+    {authMessage && <p style={{ color: "#34d399", fontSize: "12px", marginTop: "6px" }}>{authMessage}</p>}
+
+    <button
+      type="button"
+      onClick={() => setAuthMode(authMode === "signup" ? "login" : "signup")}
+      style={{ marginTop: "8px", background: "transparent", color: "#93c5fd", border: 0, cursor: "pointer", fontSize: "12px" }}
+    >
+      {authMode === "signup" ? "Pehle se account hai? Sign In" : "Naya account banana hai? Sign Up"}
+    </button>
+  </div>
+)}
+
 <MusicModal creatorTrack={creatorTrack} isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} />
     </div>);
 }
