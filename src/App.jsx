@@ -2,6 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from "./supabaseClient";
 import "./index.css";
 
+function safeStr(v) {
+  if (!v) return "";
+  if (typeof v === "string") return v;
+  if (typeof v === "object") return v.message ? String(v.message) : JSON.stringify(v);
+  return String(v);
+}
+
+
 const INITIAL_POSTS = [
   { id: "init-1", user: "Maya Chen", loc: "Swiss Alps · 24m", cap: "Sometimes the best way to reconnect is to disconnect." },
   { id: "init-2", user: "Aarav Verma", loc: "Jaipur · 2h", cap: "Night sky views and calm vibes on snakelive." },
