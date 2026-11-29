@@ -403,6 +403,40 @@ useEffect(() => {
   const [creatorTrack, setCreatorTrack] = useState(null);
   const [creatorMsg, setCreatorMsg] = useState("");
 
+  const publishLive = async (url, title, isPlayingNow) => {
+    try {
+      const { error } = await supabase
+        .from("live_music")
+        .update({ song_url: url, title, is_playing: isPlayingNow, updated_at: new Date().toISOString() })
+        .eq("id", 1);
+      if (error) console.warn("live_music update:", error.message);
+    } catch (err) { console.warn("live_music update failed", err); }
+  };
+  const [liveSong, setLiveSong] = React.useState(null);
+  const [liveListening, setLiveListening] = React.useState(false);
+  React.useEffect(() => {
+    let alive = true;
+    const apply = (row) => {
+      if (!alive || !row) return;
+      if (row.is_playing && row.song_url) {
+        setLiveSong({ url: row.song_url, title: row.title || "Live Song", at: row.updated_at });
+      } else {
+        setLiveSong(null);
+        setLiveListening(false);
+      }
+    };
+    supabase.from("live_music").select("*").eq("id", 1).maybeSingle()
+      .then(({ data }) => apply(data)).catch(() => {});
+    const ch = supabase
+      .channel("live_music_ch")
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "live_music" }, (p) => {
+        setLiveListening(false);
+        apply(p.new);
+      })
+      .subscribe();
+    return () => { alive = false; supabase.removeChannel(ch); };
+  }, []);
+
   const handleCreatorStartSong = (e) => {
     e.preventDefault();
     const cleanUrl = creatorUrl.trim();
@@ -422,6 +456,7 @@ useEffect(() => {
       });
       setIsPlaying(false);
       setCreatorMsg(`YouTube track "${titleText}" background mein chal raha hai!`);
+      publishLive(cleanUrl, titleText, true);
       return;
     }
     const nextTrack = {
@@ -433,6 +468,7 @@ useEffect(() => {
     };
     setCreatorTrack(nextTrack);
     setCreatorMsg(`"${nextTrack.title}" start ho gaya!`);
+    publishLive(cleanUrl, titleText, true);
     setIsPlaying(true);
   };
   const [tab, setTab] = useState("home");
@@ -544,6 +580,25 @@ const handleEmailAuth = async (e) => {
         <span className="brand">snakelive</span>
   <button type="button" onClick={() => setIsMusicOpen(true)} style={{ backgroundColor: isPlaying ? "#10b981" : "#1e293b", color: isPlaying ? "#042f2e" : "#e2e8f0", border: "1px solid rgba(148, 163, 184, 0.3)", borderRadius: "999px", padding: "4px 10px", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>{isPlaying ? "♪ Music On" : "♪ Music"}</button>
       </header>
+        {liveSong && !isCreator && (
+          <div style={{ margin: "10px 16px", padding: 12, borderRadius: 10, border: "1px solid rgba(251,191,36,0.5)", background: "#111827" }}>
+            {!liveListening ? (
+              <button type="button" onClick={() => setLiveListening(true)} style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "none", background: "#10b981", color: "#042f2e", fontWeight: 700, cursor: "pointer" }}>
+                {"\u25B6 Listen Live: " + liveSong.title}
+              </button>
+            ) : (
+              <div>
+                <div style={{ fontSize: 12, color: "#fbbf24", marginBottom: 6 }}>{"Live: " + liveSong.title}</div>
+                {extractYouTubeId(liveSong.url) ? (
+                  <iframe key={liveSong.at} width="100%" height="120" src={"https://www.youtube.com/embed/" + extractYouTubeId(liveSong.url) + "?autoplay=1"} title="Live" allow="autoplay; encrypted-media" style={{ border: 0 }} />
+                ) : (
+                  <audio key={liveSong.at} src={liveSong.url} autoPlay controls style={{ width: "100%" }} />
+                )}
+                <button type="button" onClick={() => setLiveListening(false)} style={{ marginTop: 6, background: "none", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: 12 }}>Stop</button>
+              </div>
+            )}
+          </div>
+        )}
 
       <>
       <main className="container">
