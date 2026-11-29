@@ -148,6 +148,7 @@ const addPost = async (e) => {
       } catch (_) {}
     }
   };
+  if (typeof window !== 'undefined') window.addPost = addPost;
   const handleLogout = async () => {
   await supabase.auth.signOut();
 };
@@ -502,6 +503,7 @@ useEffect(() => {
   const [isPlaying, setIsPlaying] = useState(false);
   const handleOpenMusic = React.useCallback(() => setIsMusicOpen(true), []);
   const handleCloseMusic = React.useCallback(() => setIsMusicOpen(false), []);
+  const addPost = typeof window !== 'undefined' ? window.addPost : undefined;
   return (
     <div>
       <header className="topbar">
