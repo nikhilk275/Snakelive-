@@ -504,6 +504,13 @@ useEffect(() => {
   const handleOpenMusic = React.useCallback(() => setIsMusicOpen(true), []);
   const handleCloseMusic = React.useCallback(() => setIsMusicOpen(false), []);
   const addPost = typeof window !== 'undefined' ? window.addPost : undefined;
+  const toggleFollow = (email) => {
+    if (!email) return;
+    setFollowing((prev) =>
+      prev.includes(email) ? prev.filter((e) => e !== email) : [...prev, email]
+    );
+  };
+
   return (
     <div>
       <header className="topbar">
