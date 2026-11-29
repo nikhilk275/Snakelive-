@@ -358,7 +358,7 @@ const handleLogout = async () => {
 
             {statusMsg && (
               <p style={{ margin: "12px 0 0", fontSize: "13px", color: "#6ee7b7" }}>
-                {statusMsg}
+                {renderVal(statusMsg)}
               </p>
             )}
           </div>
@@ -800,7 +800,7 @@ return () => {
 
             {statusMsg && (
               <div className="card" style={{ marginBottom: 12 }}>
-                <div className="meta">{statusMsg}</div>
+                <div className="meta">{renderVal(statusMsg)}</div>
               </div>
             )}
 
@@ -940,7 +940,7 @@ return () => {
               </button>
             </form>
             {creatorMsg && (
-              <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#6ee7b7" }}>{creatorMsg}</p>
+              <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#6ee7b7" }}>{renderVal(creatorMsg)}</p>
             )}
           </div>
 </div>
