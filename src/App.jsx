@@ -677,6 +677,7 @@ return () => {
     }
   };
 
+  const CREATOR_EMAIL = "yoovision275@gmail.com";
   const [isCreator, setIsCreator] = useState(() => {
     try {
       if (window.location.hash === "#creator") {
@@ -689,7 +690,8 @@ return () => {
     }
   });
   React.useEffect(() => {
-    if (authUser) {
+    const email = (authUser?.email || authUser?.user_metadata?.email || "").toLowerCase();
+    if (authUser && email === CREATOR_EMAIL) {
       setIsCreator(true);
       try {
         localStorage.setItem("snakelive_creator_mode", "1");
