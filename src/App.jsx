@@ -2,6 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from "./supabaseClient";
 import "./index.css";
 
+function toSafeText(val) {
+  if (!val) return "";
+  if (typeof val === "string") return val;
+  if (typeof val === "object") {
+    if (val.message) return String(val.message);
+    try { return JSON.stringify(val); } catch { return ""; }
+  }
+  return String(val);
+}
+
+
 function safeStr(v) {
   if (!v) return "";
   if (typeof v === "string") return v;
