@@ -2,6 +2,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from "./supabaseClient";
 import "./index.css";
 
+function renderVal(v) {
+  if (v === null || v === undefined || typeof v === "boolean") return "";
+  if (typeof v === "string" || typeof v === "number") return String(v);
+  if (Array.isArray(v)) return v.map(renderVal).join(", ");
+  if (typeof v === "object") {
+    if (v.message) return String(v.message);
+    try { return JSON.stringify(v); } catch { return ""; }
+  }
+  return String(v);
+}
+
+
 function toSafeText(val) {
   if (!val) return "";
   if (typeof val === "string") return val;
@@ -797,7 +809,7 @@ return () => {
             .map((p) => (
               <div className="card" key={p.id}>
                 <div className="meta">
-                  {p.user} · {p.loc}
+                  {renderVal(p.user)} · {renderVal(p.loc)}
                   {String(p.id || "").startsWith("init-") && (
                     <span
                       style={{
@@ -881,7 +893,7 @@ return () => {
               <div className="card">
                 <div style={{ fontWeight: 600 }}>snakelive Creator</div>
                 <div className="meta" style={{ marginTop: 4 }}>
-                  Logged in: {user.email}
+                  Logged in: {renderVal(user.email)}
                 </div>
                 <div className="meta" style={{ marginTop: 4 }}>
                   Total Posts: {posts.length}
@@ -1017,12 +1029,12 @@ return () => {
 
     {authError && (
       <div style={{ marginBottom: "12px", padding: "10px 12px", borderRadius: "8px", background: "rgba(239,68,68,0.16)", border: "1px solid rgba(239,68,68,0.4)", color: "#fca5a5", fontSize: "13px" }}>
-        {toSafeText(authError)}
+        {renderVal(authError)}
       </div>
     )}
     {authMessage && (
       <div style={{ marginBottom: "12px", padding: "10px 12px", borderRadius: "8px", background: "rgba(34,197,94,0.16)", border: "1px solid rgba(34,197,94,0.4)", color: "#86efac", fontSize: "13px" }}>
-        {toSafeText(authMessage)}
+        {renderVal(authMessage)}
       </div>
     )}
 
