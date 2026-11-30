@@ -137,6 +137,9 @@ const addPost = async (e) => {
 
   const handlePlayMusic = () => {
     setStatusMsg("");
+    if (isCreator && typeof onLiveSync === "function") {
+      onLiveSync(currentTrack, true);
+    }
     setIsPlaying(true);
     onClose();
   };
