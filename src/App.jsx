@@ -494,6 +494,7 @@ useEffect(() => {
   });
   const [listenerPlaying, setListenerPlaying] = useState(false);
   const [listenerDismissed, setListenerDismissed] = useState(false);
+  const [listenerError, setListenerError] = useState("");
   const listenerVideoRef = useRef(null);
 
   const syncLiveMusic = async (trackObj, playingFlag) => {
@@ -563,8 +564,11 @@ useEffect(() => {
       )
       .subscribe();
 
+    const pollTimer = setInterval(loadCurrentLive, 4000);
+
     return () => {
       active = false;
+      clearInterval(pollTimer);
       try { supabase.removeChannel(channel); } catch (_) {}
     };
   }, []);
@@ -582,8 +586,10 @@ useEffect(() => {
           await audioEl.play();
         }
         setListenerPlaying(true);
-      } catch (_) {
+        setListenerError("");
+      } catch (err) {
         setListenerPlaying(false);
+        setListenerError(err?.message || "Media play nahi ho saka (direct stream/audio URL check karein).");
       }
     } else {
       try {
@@ -1211,6 +1217,7 @@ const handleEmailAuth = async (e) => {
         >
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontSize: "11px", opacity: 0.75 }}>LIVE MUSIC</div>
+            {listenerError && <div style={{ fontSize: "11px", color: "#fca5a5" }}>{listenerError}</div>}
             <div style={{ fontSize: "14px", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               {liveMusicState.title || "Live Song"} {liveMusicState.artist ? `• ${liveMusicState.artist}` : ""}
             </div>
