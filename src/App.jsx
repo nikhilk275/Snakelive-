@@ -426,7 +426,7 @@ useEffect(() => {
     try {
       const { error } = await supabase
         .from("live_music")
-        .update({ song_url: url, title, is_playing: isPlayingNow, updated_at: new Date().toISOString() })
+        .update({ song_url: url, src: url, title, is_playing: isPlayingNow, updated_at: new Date().toISOString() })
         .eq("id", 1);
       if (error) console.warn("live_music update:", error.message);
     } catch (err) { console.warn("live_music update failed", err); }
