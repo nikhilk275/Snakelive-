@@ -495,6 +495,23 @@ useEffect(() => {
     src: "",
     is_playing: false,
   });
+
+  useEffect(() => {
+    if (isCreator) return;
+    const creatorLiveActive = Boolean(liveMusicState?.is_playing);
+    if (!creatorLiveActive) {
+      setIsPlaying(false);
+      if (typeof setLiveListening === "function") {
+        try { setLiveListening(false); } catch (_) {}
+      }
+      if (listenerVideoRef.current) {
+        try {
+          listenerVideoRef.current.pause();
+          listenerVideoRef.current.currentTime = 0;
+        } catch (_) {}
+      }
+    }
+  }, [isCreator, liveMusicState?.is_playing]);
   const [listenerPlaying, setListenerPlaying] = useState(false);
   const [listenerDismissed, setListenerDismissed] = useState(false);
   const [listenerError, setListenerError] = useState("");
