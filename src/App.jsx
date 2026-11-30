@@ -57,13 +57,13 @@ const DEFAULT_MUSIC_TRACKS = [
     id: "track-1",
     title: "Late Night Vibes",
     artist: "Snakelive Music",
-    src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+    src: "",
   },
   {
     id: "track-2",
     title: "Chill Session",
     artist: "Snakelive Music",
-    src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+    src: "",
   },
 ];
 
