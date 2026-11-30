@@ -67,7 +67,7 @@ const DEFAULT_MUSIC_TRACKS = [
   },
 ];
 
-function MusicModal({ isOpen, onClose, onOpen, isPlaying, setIsPlaying, creatorTrack, isCreator }) {
+function MusicModal({ isOpen, onClose, onOpen, isPlaying, setIsPlaying, creatorTrack, isCreator, onLiveSync }) {
   const audioRef = useRef(null);
   const [baseTracks, setBaseTracks] = useState(DEFAULT_MUSIC_TRACKS);
   const tracks = creatorTrack ? [creatorTrack, ...baseTracks] : baseTracks;
@@ -124,12 +124,14 @@ const addPost = async (e) => {
     const audio = audioRef.current;
     if (!audio) return;
     if (isPlaying) {
-      audio.play().catch(() => {
+      if (isCreator && typeof onLiveSync === 'function') { onLiveSync(currentTrack, true); }
+        audio.play().catch(() => {
         setIsPlaying(false);
         setStatusMsg("Audio file nahi mili—public/music/ mein .mp3 check karein.");
       });
     } else {
       audio.pause();
+      if (isCreator && typeof onLiveSync === 'function') { onLiveSync(currentTrack, false); }
     }
   }, [isPlaying, currentIndex, currentTrack?.src, setIsPlaying]);
 
@@ -483,6 +485,110 @@ useEffect(() => {
   const CREATOR_EMAIL = "yoovision275@gmail.com";
   const currentAuthEmail = (authUser?.email || authUser?.user_metadata?.email || "").trim().toLowerCase();
   const isCreator = Boolean(authUser && currentAuthEmail === CREATOR_EMAIL);
+
+  const [liveMusicState, setLiveMusicState] = useState({
+    title: "",
+    artist: "Snakelive Live",
+    src: "",
+    is_playing: false,
+  });
+  const [listenerPlaying, setListenerPlaying] = useState(false);
+  const [listenerDismissed, setListenerDismissed] = useState(false);
+  const listenerAudioRef = useRef(null);
+
+  const syncLiveMusic = async (trackObj, playingFlag) => {
+    if (!isCreator || !supabase) return;
+    const payload = {
+      id: "current",
+      title: (trackObj?.title || "Live Track").toString(),
+      artist: (trackObj?.artist || "Snakelive Live").toString(),
+      src: (trackObj?.src || "").toString(),
+      is_playing: Boolean(playingFlag),
+      updated_at: new Date().toISOString(),
+    };
+    setLiveMusicState(payload);
+    try {
+      await supabase.from("live_music").upsert(payload, { onConflict: "id" });
+    } catch (_) {}
+  };
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    const loadCurrentLive = async () => {
+      try {
+        const { data } = await supabase
+          .from("live_music")
+          .select("title, artist, src, is_playing")
+          .eq("id", "current")
+          .maybeSingle();
+        if (active && data) {
+          setLiveMusicState((prev) => ({
+            title: data.title || "",
+            artist: data.artist || "Snakelive Live",
+            src: data.src || "",
+            is_playing: Boolean(data.is_playing),
+          }));
+          if (data.is_playing && data.src) {
+            setListenerDismissed(false);
+          }
+        }
+      } catch (_) {}
+    };
+    loadCurrentLive();
+
+    const channel = supabase
+      .channel("snakelive-live-music")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "live_music", filter: "id=eq.current" },
+        (payload) => {
+          const row = payload?.new;
+          if (!active || !row) return;
+          setLiveMusicState({
+            title: row.title || "",
+            artist: row.artist || "Snakelive Live",
+            src: row.src || "",
+            is_playing: Boolean(row.is_playing),
+          });
+          if (row.is_playing && row.src) {
+            setListenerDismissed(false);
+          } else if (!row.is_playing) {
+            setListenerPlaying(false);
+            if (listenerAudioRef.current) {
+              try { listenerAudioRef.current.pause(); } catch (_) {}
+            }
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      try { supabase.removeChannel(channel); } catch (_) {}
+    };
+  }, []);
+
+  const handleToggleListenerAudio = async () => {
+    const audioEl = listenerAudioRef.current;
+    if (!liveMusicState?.src) return;
+    if (!listenerPlaying) {
+      try {
+        if (audioEl) {
+          audioEl.src = liveMusicState.src;
+          await audioEl.play();
+        }
+        setListenerPlaying(true);
+      } catch (_) {
+        setListenerPlaying(false);
+      }
+    } else {
+      try {
+        if (audioEl) audioEl.pause();
+      } catch (_) {}
+      setListenerPlaying(false);
+    }
+  };
   React.useEffect(() => {
     try {
       if (isCreator) {
@@ -1078,6 +1184,74 @@ const handleEmailAuth = async (e) => {
   </div>
 )}
 
-  <MusicModal creatorTrack={creatorTrack} isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} isCreator={isCreator} />
+  <MusicModal onLiveSync={syncLiveMusic} creatorTrack={creatorTrack} isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} isCreator={isCreator} />
+
+      {!isCreator && liveMusicState?.is_playing && liveMusicState?.src && !listenerDismissed && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: "16px",
+            left: "16px",
+            right: "16px",
+            zIndex: 9999,
+            background: "#141824",
+            color: "#ffffff",
+            border: "1px solid rgba(255,255,255,0.16)",
+            borderRadius: "14px",
+            padding: "10px 14px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "10px",
+            boxShadow: "0 10px 28px rgba(0,0,0,0.45)",
+          }}
+        >
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: "11px", opacity: 0.75 }}>LIVE MUSIC</div>
+            <div style={{ fontSize: "14px", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {liveMusicState.title || "Live Song"} {liveMusicState.artist ? `• ${liveMusicState.artist}` : ""}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleToggleListenerAudio}
+            style={{
+              background: "#22c55e",
+              color: "#07110a",
+              border: "none",
+              borderRadius: "999px",
+              padding: "8px 14px",
+              fontWeight: 700,
+              cursor: "pointer",
+              flexShrink: 0,
+            }}
+          >
+            {listenerPlaying ? "⏸ Pause" : "▶ Listen Live"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setListenerPlaying(false);
+              setListenerDismissed(true);
+              if (listenerAudioRef.current) {
+                try { listenerAudioRef.current.pause(); } catch (_) {}
+              }
+            }}
+            aria-label="Close live music bar"
+            style={{
+              background: "transparent",
+              color: "#ffffff",
+              border: "none",
+              fontSize: "16px",
+              cursor: "pointer",
+              padding: "4px 6px",
+            }}
+          >
+            ✕
+          </button>
+          <audio ref={listenerAudioRef} preload="none" />
+        </div>
+      )}
+
     </div>);
 }
