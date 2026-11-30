@@ -434,36 +434,85 @@ useEffect(() => {
 
   const publishLive = async (url, title, isPlayingNow) => {
     try {
+      const cleanUrl = (url || "").trim();
+
+      const payload = {
+        id: "current",
+        title: (title || "Live Song").trim(),
+        artist: "Snakelive Live",
+        src: isPlayingNow ? cleanUrl : "",
+        is_playing: Boolean(isPlayingNow),
+        updated_at: new Date().toISOString(),
+      };
+
       const { error } = await supabase
         .from("live_music")
-        .update({ song_url: url, src: url, title, is_playing: isPlayingNow, updated_at: new Date().toISOString() })
-        .eq("id", 1);
-      if (error) console.warn("live_music update:", error.message);
-    } catch (err) { console.warn("live_music update failed", err); }
+        .upsert(payload, { onConflict: "id" });
+
+      if (error) {
+        console.warn("Live music publish failed:", error.message);
+        setCreatorMsg("Live music publish nahi hua: " + error.message);
+        return false;
+      }
+      setLiveMusicState(payload);
+
+      return true;
+    } catch (err) {
+      console.warn("Live music publish failed:", err);
+      setCreatorMsg("Live music publish failed.");
+      return false;
+    }
   };
   const [liveSong, setLiveSong] = React.useState(null);
   const [liveListening, setLiveListening] = React.useState(false);
   React.useEffect(() => {
     let alive = true;
+
     const apply = (row) => {
       if (!alive || !row) return;
-      if (row.is_playing && row.song_url) {
-        setLiveSong({ url: row.song_url, title: row.title || "Live Song", at: row.updated_at });
+
+      if (row.is_playing && row.src) {
+        setLiveSong({
+          url: row.src,
+          title: row.title || "Live Song",
+          at: row.updated_at,
+        });
       } else {
         setLiveSong(null);
         setLiveListening(false);
       }
     };
-    supabase.from("live_music").select("*").eq("id", 1).maybeSingle()
-      .then(({ data }) => apply(data)).catch(() => {});
+
+    const loadLiveSong = async () => {
+      const { data, error } = await supabase
+        .from("live_music")
+        .select("id, title, artist, src, is_playing, updated_at")
+        .eq("id", "current")
+        .maybeSingle();
+
+      if (!error && data) apply(data);
+    };
+
+    loadLiveSong();
+
     const ch = supabase
       .channel("live_music_ch")
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "live_music" }, (p) => {
-        setLiveListening(false);
-        apply(p.new);
-      })
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "live_music",
+          filter: "id=eq.current",
+        },
+        (payload) => apply(payload.new)
+      )
       .subscribe();
-    return () => { alive = false; supabase.removeChannel(ch); };
+
+    return () => {
+      alive = false;
+      supabase.removeChannel(ch);
+    };
   }, []);
 
   const handleCreatorStartSong = (e) => {
@@ -544,22 +593,45 @@ useEffect(() => {
   const [listenerError, setListenerError] = useState("");
   const listenerVideoRef = useRef(null);
 
-  const syncLiveMusic = async (trackObj, playingFlag) => {
-    if (!isCreator || !supabase) return;
+    const syncLiveMusic = async (trackObj, playingFlag) => {
+    if (!isCreator || !supabase) return false;
+
+    const trackUrl = (
+      trackObj?.src ||
+      trackObj?.song_url ||
+      trackObj?.url ||
+      liveMusicState?.src ||
+      ""
+    ).toString().trim();
+
     const payload = {
       id: "current",
-      title: (trackObj?.title || "Live Track").toString(),
+      title: (trackObj?.title || liveMusicState?.title || "Live Track").toString(),
       artist: (trackObj?.artist || "Snakelive Live").toString(),
-      src: (trackObj?.src || "").toString(),
+      src: trackUrl,
       is_playing: Boolean(playingFlag),
       updated_at: new Date().toISOString(),
     };
-    setLiveMusicState(payload);
-    try {
-      await supabase.from("live_music").upsert(payload, { onConflict: "id" });
-    } catch (_) {}
-  };
 
+    try {
+      const { error } = await supabase
+        .from("live_music")
+        .upsert(payload, { onConflict: "id" });
+
+      if (error) {
+        console.error("Live music sync failed:", error.message);
+        setCreatorMsg("Live sync failed: " + error.message);
+        return false;
+      }
+
+      setLiveMusicState(payload);
+      return true;
+    } catch (err) {
+      console.error("Live music sync failed:", err);
+      setCreatorMsg("Live sync failed. Check connection.");
+      return false;
+    }
+  };
   useEffect(() => {
     if (!supabase) return;
     let active = true;
