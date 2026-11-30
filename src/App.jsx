@@ -123,6 +123,11 @@ const addPost = async (e) => {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    if (!isCreator && liveMusicSrc) {
+      if (audio.src !== liveMusicSrc) {
+        audio.src = liveMusicSrc;
+      }
+    }
     if (isPlaying) {
       if (isCreator && typeof onLiveSync === 'function') { onLiveSync(currentTrack, true); }
         audio.play().catch(() => {
@@ -130,10 +135,19 @@ const addPost = async (e) => {
         setStatusMsg("Audio file nahi mili—public/music/ mein .mp3 check karein.");
       });
     } else {
-      audio.pause();
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch (_) {}
       if (isCreator && typeof onLiveSync === 'function') { onLiveSync(currentTrack, false); }
     }
-  }, [isPlaying, currentIndex, currentTrack?.src, setIsPlaying]);
+    return () => {
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch (_) {}
+    };
+  }, [isPlaying, currentIndex, currentTrack?.src, liveMusicSrc, isCreator, setIsPlaying]);
 
   const handlePlayMusic = () => {
     setStatusMsg("");
@@ -716,7 +730,7 @@ const handleEmailAuth = async (e) => {
         )}
       <header className="topbar">
         <span className="brand">snakelive</span>
-  <button type="button" onClick={() => setIsMusicOpen(true)} style={{ backgroundColor: isPlaying ? "#10b981" : "#1e293b", color: isPlaying ? "#042f2e" : "#e2e8f0", border: "1px solid rgba(148, 163, 184, 0.3)", borderRadius: "999px", padding: "4px 10px", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>{isPlaying ? "♪ Music On" : "♪ Music"}</button>
+  <button type="button" onClick={() => { if (isPlaying && !isCreator) { setIsPlaying(false); setListenerPlaying(false); if (listenerVideoRef.current) { try { listenerVideoRef.current.pause(); listenerVideoRef.current.currentTime = 0; } catch (_) {} } } else { setIsMusicOpen(true); } }} style={{ backgroundColor: isPlaying ? "#10b981" : "#1e293b", color: isPlaying ? "#042f2e" : "#e2e8f0", border: "1px solid rgba(148, 163, 184, 0.3)", borderRadius: "999px", padding: "4px 10px", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>{isPlaying ? "♪ Music On" : "♪ Music"}</button>
       </header>
         {liveSong && !isCreator && (
           <div style={{ margin: "10px 16px", padding: 12, borderRadius: 10, border: "1px solid rgba(251,191,36,0.5)", background: "#111827" }}>
