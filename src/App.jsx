@@ -494,7 +494,7 @@ useEffect(() => {
   });
   const [listenerPlaying, setListenerPlaying] = useState(false);
   const [listenerDismissed, setListenerDismissed] = useState(false);
-  const listenerAudioRef = useRef(null);
+  const listenerVideoRef = useRef(null);
 
   const syncLiveMusic = async (trackObj, playingFlag) => {
     if (!isCreator || !supabase) return;
@@ -555,8 +555,8 @@ useEffect(() => {
             setListenerDismissed(false);
           } else if (!row.is_playing) {
             setListenerPlaying(false);
-            if (listenerAudioRef.current) {
-              try { listenerAudioRef.current.pause(); } catch (_) {}
+            if (listenerVideoRef.current) {
+              try { listenerVideoRef.current.pause(); } catch (_) {}
             }
           }
         }
@@ -570,12 +570,15 @@ useEffect(() => {
   }, []);
 
   const handleToggleListenerAudio = async () => {
-    const audioEl = listenerAudioRef.current;
+    const audioEl = listenerVideoRef.current;
     if (!liveMusicState?.src) return;
     if (!listenerPlaying) {
       try {
         if (audioEl) {
-          audioEl.src = liveMusicState.src;
+          if (audioEl.src !== liveMusicState.src) {
+            audioEl.src = liveMusicState.src;
+            audioEl.load();
+          }
           await audioEl.play();
         }
         setListenerPlaying(true);
@@ -1233,8 +1236,8 @@ const handleEmailAuth = async (e) => {
             onClick={() => {
               setListenerPlaying(false);
               setListenerDismissed(true);
-              if (listenerAudioRef.current) {
-                try { listenerAudioRef.current.pause(); } catch (_) {}
+              if (listenerVideoRef.current) {
+                try { listenerVideoRef.current.pause(); } catch (_) {}
               }
             }}
             aria-label="Close live music bar"
@@ -1249,7 +1252,7 @@ const handleEmailAuth = async (e) => {
           >
             ✕
           </button>
-          <audio ref={listenerAudioRef} preload="none" />
+          <video ref={listenerVideoRef} src={liveMusicState?.src || ""} playsInline preload="auto" style={{ width: "1px", height: "1px", opacity: 0, position: "fixed", pointerEvents: "none" }} />
         </div>
       )}
 
