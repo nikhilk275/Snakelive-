@@ -130,6 +130,16 @@ const addPost = async (e) => {
     }
     if (isPlaying) {
       if (isCreator && typeof onLiveSync === 'function') { onLiveSync(currentTrack, true); }
+        const activeUrl = (liveMusicSrc || currentTrack?.src || currentTrack?.song_url || currentTrack?.url || "").trim();
+        if (!activeUrl) {
+          try { audio.pause(); audio.currentTime = 0; } catch (_) {}
+          setIsPlaying(false);
+          setStatusMsg("Pehle valid .mp3/.mp4 URL paste ya sync karein.");
+          return;
+        }
+        if (audio.src !== activeUrl) { audio.src = activeUrl; try { audio.load(); } catch (_) {} }
+        try { audio.muted = false; audio.volume = 1; } catch (_) {}
+        if (isCreator && typeof onLiveSync === "function") { onLiveSync({ ...currentTrack, src: activeUrl, song_url: activeUrl }, true); }
         audio.play().catch(() => {
         setIsPlaying(false);
         setStatusMsg("Audio file nahi mili—public/music/ mein .mp3 check karein.");
