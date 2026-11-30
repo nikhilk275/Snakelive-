@@ -67,7 +67,7 @@ const DEFAULT_MUSIC_TRACKS = [
   },
 ];
 
-function MusicModal({ isOpen, onClose, onOpen, isPlaying, setIsPlaying, creatorTrack, isCreator, onLiveSync }) {
+function MusicModal({ isOpen, onClose, onOpen, isPlaying, setIsPlaying, creatorTrack, isCreator, onLiveSync, liveMusicSrc = "" }) {
   const audioRef = useRef(null);
   const [baseTracks, setBaseTracks] = useState(DEFAULT_MUSIC_TRACKS);
   const tracks = creatorTrack ? [creatorTrack, ...baseTracks] : baseTracks;
