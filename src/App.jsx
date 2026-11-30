@@ -1246,7 +1246,7 @@ const handleEmailAuth = async (e) => {
   </div>
 )}
 
-  <MusicModal onLiveSync={syncLiveMusic} creatorTrack={creatorTrack} isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} isCreator={isCreator} />
+  <MusicModal onLiveSync={syncLiveMusic} creatorTrack={!isCreator && liveSong?.url ? { id: "live-song", title: liveSong.title || "Live Song", artist: "Snakelive Live", src: liveSong.url, song_url: liveSong.url } : creatorTrack} liveMusicSrc={(liveSong?.url || liveMusicState?.src || liveMusicState?.song_url || liveMusicState?.url || "").trim()} isOpen={isMusicOpen} onOpen={handleOpenMusic} onClose={handleCloseMusic} isPlaying={isPlaying} setIsPlaying={setIsPlaying} isCreator={isCreator} />
 
       {!isCreator && liveMusicState?.is_playing && liveMusicState?.src && !listenerDismissed && (
         <div
