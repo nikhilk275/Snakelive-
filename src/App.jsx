@@ -504,6 +504,9 @@ useEffect(() => {
       if (typeof setLiveListening === "function") {
         try { setLiveListening(false); } catch (_) {}
       }
+      if (typeof setLiveSong === "function") {
+        try { setLiveSong(null); } catch (_) {}
+      }
       if (listenerVideoRef.current) {
         try {
           listenerVideoRef.current.pause();
@@ -729,7 +732,13 @@ const handleEmailAuth = async (e) => {
                 ) : (
                   <audio key={liveSong.at} src={liveSong.url} autoPlay controls style={{ width: "100%" }} />
                 )}
-                <button type="button" onClick={() => setLiveListening(false)} style={{ marginTop: 6, background: "none", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: 12 }}>Stop</button>
+                <button type="button" onClick={(e) => {
+                    const box = e.currentTarget.parentElement;
+                    const aud = box ? box.querySelector("audio") : null;
+                    if (aud) { try { aud.pause(); aud.src = ""; } catch (_) {} }
+                    setLiveListening(false);
+                    if (typeof setLiveSong === "function") { try { setLiveSong(null); } catch (_) {} }
+                  }} style={{ marginTop: 6, background: "none", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: 12 }}>Stop</button>
               </div>
             )}
           </div>
