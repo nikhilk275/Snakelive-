@@ -136,3 +136,56 @@ body[data-theme="light"] [style*="background-color: rgb(17, 25, 46)"] {
   color: #171717 !important;
   border-color: #e7e0d6 !important;
 }
+
+
+/* SnakeLive premium create-post design */
+.create-post-form {
+  display:flex; flex-direction:column; gap:14px; margin:18px 0 20px;
+  padding:18px; border:1px solid #263447; border-radius:24px;
+  background:linear-gradient(145deg,#111b29,#0d1521);
+  box-shadow:0 12px 30px #0005;
+}
+.create-post-heading {display:flex;align-items:center;gap:12px}
+.create-post-avatar {
+  width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;
+  border-radius:50%;background:linear-gradient(135deg,#10b981,#0e7490);
+  color:#ecfdf5;font-weight:800
+}
+.create-post-heading h2 {margin:0 0 3px;color:#f8fafc;font-size:19px}
+.create-post-heading p {margin:0;color:#a9b8cc;font-size:13px}
+.create-post-form .create-post-caption {
+  width:100%;min-height:56px;padding:15px 17px;border:1px solid #2b3b50;
+  border-radius:18px;background:#172333;color:#f8fafc;font-size:15px
+}
+.media-picker-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.media-picker-button {
+  min-width:0;min-height:78px;display:flex;align-items:center;justify-content:center;
+  gap:10px;padding:12px 8px;border:1px solid #10b98155;border-radius:20px;
+  background:linear-gradient(145deg,#103b36,#102b30);color:#f0fdfa;cursor:pointer
+}
+.media-picker-button strong,.media-picker-button small {display:block;text-align:left}
+.media-picker-button strong {font-size:14px}
+.media-picker-button small {margin-top:3px;color:#b7d6d0;font-size:11px}
+.media-picker-icon {color:#2de4c0;font-size:29px;font-weight:800}
+.media-file-input {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.media-picker-button:focus-within {outline:2px solid #2de4c0;outline-offset:3px}
+.create-post-preview {padding:10px;border:1px solid #2b3b50;border-radius:18px;background:#0a111b}
+.create-post-preview img,.create-post-preview video {
+  display:block;width:100%;max-height:340px;border-radius:12px;object-fit:contain
+}
+.remove-media-button {
+  margin-top:9px;padding:7px 10px;border:1px solid #7f1d1d;
+  border-radius:10px;background:#35191f;color:#fecaca;cursor:pointer
+}
+.create-post-form .create-post-submit {
+  width:100%;min-height:54px;border-radius:18px;
+  background:linear-gradient(100deg,#10b981,#00d6a0);
+  color:#032b25;font-size:17px;box-shadow:0 7px 18px #10b98130
+}
+@media(max-width:380px) {
+  .create-post-form {padding:13px;gap:12px}
+  .media-picker-grid {gap:8px}
+  .media-picker-button {min-height:72px;gap:6px;padding:9px 5px}
+  .media-picker-button strong {font-size:12px}
+  .media-picker-button small {font-size:10px}
+}

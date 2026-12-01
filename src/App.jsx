@@ -576,6 +576,13 @@ useEffect(() => {
   const [text, setText] = useState("");
   const [posting, setPosting] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
+  const [mediaFile, setMediaFile] = useState(null);
+  const [mediaPreview, setMediaPreview] = useState("");
+  const [storyItems, setStoryItems] = useState([]);
+  const [storyFile, setStoryFile] = useState(null);
+  const [storyPreview, setStoryPreview] = useState("");
+  const [storyStatus, setStoryStatus] = useState("");
+  const [activeStory, setActiveStory] = useState(null);
 
   const [user, setUser] = useState(null);
   const [following, setFollowing] = React.useState([]);
@@ -611,7 +618,7 @@ useEffect(() => {
       if (!authUser) return;
       const { data, error } = await supabase
         .from("posts")
-        .select("id, content, user_id, created_at, display_name")
+        .select("id, content, user_id, created_at, display_name, media_url, media_type")
         .order("created_at", { ascending: false });
 
       if (error) {
@@ -626,6 +633,8 @@ useEffect(() => {
           (post.user_id === authUser.id ? displayName : "SnakeLive Member"),
         loc: post.created_at ? new Date(post.created_at).toLocaleString() : "",
         cap: post.content,
+        media_url: post.media_url || "",
+        media_type: post.media_type || "",
         user_id: post.user_id,
         created_at: post.created_at,
         visibility: "public",
@@ -678,6 +687,14 @@ useEffect(() => {
     return () => clearTimeout(timer);
   }, [listenerPlaying]);
   const [listenerDismissed, setListenerDismissed] = useState(false);
+  const previousLiveActive = useRef(false);
+  useEffect(() => {
+    const liveActive = Boolean(liveMusicState?.is_playing && liveMusicState?.src);
+    if (liveActive && !previousLiveActive.current) {
+      setListenerDismissed(false);
+    }
+    previousLiveActive.current = liveActive;
+  }, [liveMusicState?.is_playing, liveMusicState?.src]);
   const [listenerError, setListenerError] = useState("");
   const listenerVideoRef = useRef(null);
 
@@ -738,7 +755,6 @@ useEffect(() => {
             is_playing: Boolean(data.is_playing),
           }));
           if (data.is_playing && data.src) {
-            setListenerDismissed(false);
           }
         }
       } catch (_) {}
@@ -760,7 +776,6 @@ useEffect(() => {
             is_playing: Boolean(row.is_playing),
           });
           if (row.is_playing && row.src) {
-            setListenerDismissed(false);
           } else if (!row.is_playing) {
             setListenerPlaying(false);
             if (listenerVideoRef.current) {
@@ -832,20 +847,32 @@ useEffect(() => {
   const addPost = async (e) => {
     e.preventDefault();
     const cleanText = (typeof text === "string" ? text : "").trim();
-    if (!cleanText) return;
 
     if (!authUser) {
       setStatusMsg("Post karne ke liye pehle Account tab se login karein.");
       return;
     }
+    if (!cleanText && !mediaFile) {
+      setStatusMsg("Caption likhein ya photo/video select karein.");
+      return;
+    }
+    if (mediaFile && !mediaFile.type.startsWith("image/") && !mediaFile.type.startsWith("video/")) {
+      setStatusMsg("Sirf image ya video upload kar sakte hain.");
+      return;
+    }
+    if (mediaFile && mediaFile.size > 50 * 1024 * 1024) {
+      setStatusMsg("File 50 MB se chhoti honi chahiye.");
+      return;
+    }
 
-    const authorEmail = displayName;
     const tempId = "local-" + Date.now();
     const newItem = {
       id: tempId,
-      user: authorEmail,
+      user: displayName,
       loc: "Just now",
       cap: cleanText,
+      media_url: "",
+      media_type: "",
       visibility: "public",
       user_id: authUser.id,
       created_at: new Date().toISOString(),
@@ -854,23 +881,129 @@ useEffect(() => {
     setPosting(true);
     setStatusMsg("");
     setPosts((prev) => [newItem, ...(Array.isArray(prev) ? prev : [])]);
-    setText("");
 
     try {
-      const { error } = await supabase
+      let mediaUrl = "";
+      let mediaType = "";
+
+      if (mediaFile) {
+        const safeName = mediaFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const storagePath = `${authUser.id}/${Date.now()}-${safeName}`;
+        const { error: uploadError } = await supabase.storage
+          .from("post-media")
+          .upload(storagePath, mediaFile, { contentType: mediaFile.type });
+
+        if (uploadError) throw uploadError;
+
+        mediaUrl = supabase.storage.from("post-media").getPublicUrl(storagePath).data.publicUrl;
+        mediaType = mediaFile.type.startsWith("video/") ? "video" : "image";
+      }
+
+      const { data, error } = await supabase
         .from("posts")
-        .insert([{ content: cleanText, user_id: authUser.id, display_name: displayName }]);
+        .insert([{
+          content: cleanText,
+          user_id: authUser.id,
+          display_name: displayName,
+          media_url: mediaUrl || null,
+          media_type: mediaType || null,
+        }])
+        .select("id, created_at")
+        .single();
 
       if (error) throw error;
+
+      setPosts((prev) => prev.map((post) =>
+        post.id === tempId
+          ? { ...post, id: data.id, media_url: mediaUrl, media_type: mediaType, created_at: data.created_at }
+          : post
+      ));
+      setText("");
+      setMediaFile(null);
+      setMediaPreview("");
       setStatusMsg("Post publish ho gaya.");
     } catch (err) {
       setPosts((prev) => prev.filter((post) => post.id !== tempId));
-      setText(cleanText);
       setStatusMsg("Post save nahi hua: " + (err?.message || "Connection check karein."));
     } finally {
       setPosting(false);
     }
   };
+  useEffect(() => {
+    let active = true;
+    const loadStories = async () => {
+      if (!authUser?.id) {
+        setStoryItems([]);
+        return;
+      }
+      const { data, error } = await supabase
+        .from("stories")
+        .select("id, user_id, display_name, media_url, media_type, created_at, expires_at")
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false });
+      if (error) {
+        console.error("Stories load error:", error.message);
+        return;
+      }
+      if (active) setStoryItems(Array.isArray(data) ? data : []);
+    };
+    loadStories();
+    return () => { active = false; };
+  }, [authUser?.id]);
+
+  const uploadStory = async () => {
+    if (!authUser?.id || !storyFile) {
+      setStoryStatus("Pehle login karein aur photo/video select karein.");
+      return;
+    }
+    setStoryStatus("Story upload ho rahi hai...");
+    try {
+      const safeName = storyFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const storagePath = `${authUser.id}/${Date.now()}-${safeName}`;
+      const { error: uploadError } = await supabase.storage
+        .from("story-media")
+        .upload(storagePath, storyFile, { contentType: storyFile.type });
+      if (uploadError) throw uploadError;
+
+      const mediaUrl = supabase.storage.from("story-media").getPublicUrl(storagePath).data.publicUrl;
+      const { data, error } = await supabase.from("stories").insert({
+        user_id: authUser.id,
+        display_name: displayName,
+        media_url: mediaUrl,
+        media_type: storyFile.type.startsWith("video/") ? "video" : "image",
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+      }).select("id, user_id, display_name, media_url, media_type, created_at, expires_at").single();
+
+      if (error) throw error;
+      setStoryItems(prev => [data, ...prev]);
+      setStoryFile(null);
+      setStoryPreview("");
+      setStoryStatus("Story successfully upload ho gayi!");
+    } catch (err) {
+      setStoryStatus("Story upload nahi hui: " + (err?.message || "Dobara try karein."));
+    }
+  };
+
+  const deleteStory = async (story) => {
+    if (!authUser?.id || story.user_id !== authUser.id) return;
+    if (!window.confirm("Apni story delete karni hai?")) return;
+    try {
+      const marker = "/story-media/";
+      const path = story.media_url?.includes(marker) ? story.media_url.split(marker)[1].split("?")[0] : null;
+      if (path) {
+        const { error: storageError } = await supabase.storage.from("story-media").remove([decodeURIComponent(path)]);
+        if (storageError) throw storageError;
+      }
+      const { error } = await supabase.from("stories").delete().eq("id", story.id).eq("user_id", authUser.id);
+      if (error) throw error;
+      setStoryItems(prev => prev.filter(item => item.id !== story.id));
+      setActiveStory(null);
+      setStoryStatus("Story delete ho gayi.");
+    } catch (err) {
+      setStoryStatus("Delete nahi hui: " + (err?.message || "Dobara try karein."));
+    }
+  };
+
   const toggleFollow = (email) => {
     if (!email) return;
     setFollowing((prev) =>
@@ -974,8 +1107,62 @@ const handleEmailAuth = async (e) => {
           <div className="space-y-1">
             <h1 className="text-2xl font-bold text-white tracking-tight">Your feed</h1>
             <p className="text-xs text-slate-400">A little inspiration. A lot of connection.</p>
-
           </div>
+
+          <section style={{ background: "#121824", border: "1px solid rgba(148,163,184,.14)", borderRadius: 16, padding: 12, marginBottom: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, overflowX: "auto" }}>
+              <label style={{ flex: "0 0 76px", textAlign: "center", cursor: "pointer", color: "#5eead4", fontSize: 12 }}>
+                <span style={{ width: 54, height: 54, margin: "0 auto 6px", borderRadius: "50%", border: "2px dashed #2dd4bf", display: "grid", placeItems: "center", fontSize: 28 }}>+</span>
+                Add Story
+                <input type="file" accept="image/*,video/*" style={{ display: "none" }} disabled={!authUser} onChange={e => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    setStoryFile(file);
+                    setStoryPreview(URL.createObjectURL(file));
+                    setStoryStatus("");
+                  }
+                  e.target.value = "";
+                }} />
+              </label>
+              {storyItems.map(story => (
+                <button key={story.id} type="button" onClick={() => setActiveStory(story)} style={{ flex: "0 0 76px", border: 0, background: "none", color: "#e2e8f0", cursor: "pointer", fontSize: 11, textAlign: "center" }}>
+                  <span style={{ width: 54, height: 54, margin: "0 auto 6px", padding: 2, borderRadius: "50%", display: "block", background: "linear-gradient(135deg,#2dd4bf,#10b981)" }}>
+                    {story.media_type === "video"
+                      ? <span style={{ width: "100%", height: "100%", borderRadius: "50%", background: "#172333", display: "grid", placeItems: "center" }}>▶</span>
+                      : <img src={story.media_url} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />}
+                  </span>
+                  <span style={{ display: "block", maxWidth: 76, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{story.display_name || "Member"}</span>
+                </button>
+              ))}
+            </div>
+            {storyPreview && (
+              <div style={{ marginTop: 12 }}>
+                {storyFile?.type.startsWith("video/")
+                  ? <video src={storyPreview} controls style={{ width: "100%", maxHeight: 220, borderRadius: 12 }} />
+                  : <img src={storyPreview} alt="Story preview" style={{ width: "100%", maxHeight: 220, objectFit: "contain", borderRadius: 12 }} />}
+                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                  <button type="button" onClick={uploadStory} style={{ flex: 1, padding: 10, borderRadius: 10, background: "#10b981", color: "#052e26", fontWeight: 700 }}>Share Story</button>
+                  <button type="button" onClick={() => { setStoryFile(null); setStoryPreview(""); }} style={{ padding: 10, borderRadius: 10, background: "#334155", color: "white" }}>Cancel</button>
+                </div>
+              </div>
+            )}
+            {storyStatus && <p style={{ color: "#5eead4", fontSize: 12, marginTop: 8 }}>{storyStatus}</p>}
+          </section>
+
+          {activeStory && (
+            <div onClick={() => setActiveStory(null)} style={{ position: "fixed", inset: 0, zIndex: 9999, background: "#000e", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+              <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 460, background: "#111827", borderRadius: 16, padding: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "white", marginBottom: 10 }}>
+                  <strong>{activeStory.display_name || "Member"}</strong>
+                  <button type="button" onClick={() => setActiveStory(null)} style={{ color: "white", background: "transparent", fontSize: 22 }}>×</button>
+                </div>
+                {activeStory.media_type === "video"
+                  ? <video src={activeStory.media_url} controls autoPlay style={{ width: "100%", maxHeight: "70vh", borderRadius: 10 }} />
+                  : <img src={activeStory.media_url} alt="Story" style={{ width: "100%", maxHeight: "70vh", objectFit: "contain", borderRadius: 10 }} />}
+                {activeStory.user_id === authUser?.id && <button type="button" onClick={() => deleteStory(activeStory)} style={{ marginTop: 10, width: "100%", padding: 10, borderRadius: 10, background: "#7f1d1d", color: "white" }}>Delete My Story</button>}
+              </div>
+            </div>
+          )}
 
           {user && (
             <div
@@ -1061,21 +1248,58 @@ const handleEmailAuth = async (e) => {
               )}
             </div>
           )}
-            <form className="form" onSubmit={addPost}>
-              <input
-                className="input"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder={
-                  user
-                    ? "Write a post on snakelive..."
-                    : "Login karke post likhein (Account tab mein jayein)..."
-                }
-              />
-              <button className="btn" type="submit" disabled={posting}>
-                {posting ? "Posting..." : "Post"}
-              </button>
-            </form>
+            <form className="form create-post-form" onSubmit={addPost}>
+  <div className="create-post-heading">
+    <div className="create-post-avatar">SL</div>
+    <div><h2>Create a post</h2><p>Share what's on your mind...</p></div>
+  </div>
+  <input className="input create-post-caption" value={text}
+    onChange={(e) => setText(e.target.value)}
+    placeholder={user ? "Write a caption..." : "Login karke post likhein..."} />
+  <div className="media-picker-grid">
+    <label className="media-picker-button">
+      <span className="media-picker-icon">▧</span>
+      <span><strong>Add Photo</strong><small>Choose an image</small></span>
+      <input className="media-file-input" type="file" accept="image/*" disabled={posting}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            if (mediaPreview) URL.revokeObjectURL(mediaPreview);
+            setMediaFile(file);
+            setMediaPreview(URL.createObjectURL(file));
+          }
+          e.target.value = "";
+        }} />
+    </label>
+    <label className="media-picker-button">
+      <span className="media-picker-icon">▶</span>
+      <span><strong>Add Video</strong><small>Choose a video</small></span>
+      <input className="media-file-input" type="file" accept="video/*" disabled={posting}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            if (mediaPreview) URL.revokeObjectURL(mediaPreview);
+            setMediaFile(file);
+            setMediaPreview(URL.createObjectURL(file));
+          }
+          e.target.value = "";
+        }} />
+    </label>
+  </div>
+  {mediaPreview && <div className="create-post-preview">
+    {mediaFile?.type.startsWith("video/") ?
+      <video src={mediaPreview} controls playsInline /> :
+      <img src={mediaPreview} alt="Post preview" />}
+    <button type="button" className="remove-media-button" onClick={() => {
+      URL.revokeObjectURL(mediaPreview);
+      setMediaFile(null);
+      setMediaPreview("");
+    }}>Remove media ✕</button>
+  </div>}
+  <button className="btn create-post-submit" type="submit" disabled={posting}>
+    {posting ? "Posting..." : "➤ Share Post"}
+  </button>
+</form>
 
             {statusMsg && (
               <div className="card" style={{ marginBottom: 12 }}>
@@ -1128,7 +1352,13 @@ const handleEmailAuth = async (e) => {
                     </button>
                   )}
                 </div>
-                <div>{renderVal(p.cap)}</div>
+                {p.cap && <div style={{ marginTop: 8, whiteSpace: "pre-wrap" }}>{renderVal(p.cap)}</div>}
+                {p.media_url && p.media_type === "image" && (
+                  <img src={p.media_url} alt="Post" loading="lazy" style={{ width: "100%", maxHeight: 520, objectFit: "contain", borderRadius: 12, marginTop: 10, background: "#080d16" }} />
+                )}
+                {p.media_url && p.media_type === "video" && (
+                  <video src={p.media_url} controls playsInline preload="metadata" style={{ width: "100%", maxHeight: 520, borderRadius: 12, marginTop: 10, background: "#080d16" }} />
+                )}
               </div>
             ))}
           </div>
