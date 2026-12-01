@@ -406,6 +406,16 @@ function extractYouTubeId(url) {
 }
 
 export default function App() {
+  const [siteTheme, setSiteTheme] = React.useState(() => {
+    try { return localStorage.getItem("snakelive_theme_preference") || "dark"; }
+    catch (_) { return "dark"; }
+  });
+
+  React.useEffect(() => {
+    document.body.dataset.theme = siteTheme;
+    try { localStorage.setItem("snakelive_theme_preference", siteTheme); } catch (_) {}
+  }, [siteTheme]);
+
   const [authUser, setAuthUser] = useState(null);
   useEffect(() => {
     let active = true;
@@ -1038,6 +1048,23 @@ const handleEmailAuth = async (e) => {
         {tab === "account" && (
             <section className="card" style={{ marginTop: "12px" }}>
               <h3 style={{ margin: "0 0 8px 0" }}>Account</h3>
+              <div className="website-settings">
+                <h3>Website Settings</h3>
+                <p>Choose your preferred appearance</p>
+                <div className="theme-options">
+                  <button type="button" onClick={() => setSiteTheme("dark")}
+                    aria-pressed={siteTheme === "dark"}
+                    className={"theme-choice " + (siteTheme === "dark" ? "selected" : "")}>
+                    🌙 Dark Mode
+                  </button>
+                  <button type="button" onClick={() => setSiteTheme("light")}
+                    aria-pressed={siteTheme === "light"}
+                    className={"theme-choice " + (siteTheme === "light" ? "selected" : "")}>
+                    ☀️ Normal Mode
+                  </button>
+                </div>
+              </div>
+
               {authUser ? (
                 <div>
                   <div className="meta" style={{ marginTop: 4 }}>

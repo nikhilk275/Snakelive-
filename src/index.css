@@ -68,3 +68,71 @@ h1 { margin: 0 0 12px; font-size: 24px; }
   cursor: pointer;
 }
 .nav button.active { color: #34d399; font-weight: 700; }
+
+
+/* Snakelive theme settings */
+.website-settings {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid #64748b55;
+  border-radius: 12px;
+}
+.website-settings h3 { margin: 0 0 6px; }
+.website-settings p { margin: 0 0 12px; font-size: 13px; opacity: .75; }
+.theme-options { display: flex; gap: 10px; flex-wrap: wrap; }
+.theme-choice {
+  flex: 1;
+  min-width: 130px;
+  padding: 11px 12px;
+  border: 1px solid #64748b;
+  border-radius: 10px;
+  background: #11192e;
+  color: #f1f5f9;
+  font-weight: 700;
+  cursor: pointer;
+}
+.theme-choice.selected { outline: 2px solid #10b981; }
+
+body[data-theme="light"] {
+  background: #f8f5ef !important;
+  color: #171717 !important;
+}
+body[data-theme="light"] .topbar,
+body[data-theme="light"] .nav {
+  background: #ffffff !important;
+  border-color: #e5ded3 !important;
+}
+body[data-theme="light"] .brand { color: #171717 !important; }
+body[data-theme="light"] .nav button { color: #57534e; }
+body[data-theme="light"] .nav button.active { color: #059669; }
+body[data-theme="light"] .card {
+  background: #ffffff !important;
+  color: #171717 !important;
+  border-color: #e7e0d6 !important;
+  box-shadow: 0 2px 10px #00000008;
+}
+body[data-theme="light"] .meta { color: #78716c !important; }
+body[data-theme="light"] .input,
+body[data-theme="light"] input,
+body[data-theme="light"] textarea,
+body[data-theme="light"] select {
+  background: #fff !important;
+  color: #171717 !important;
+  border-color: #d6d3d1 !important;
+}
+body[data-theme="light"] .website-settings {
+  background: #faf8f4;
+  border-color: #e7e0d6;
+}
+body[data-theme="light"] .theme-choice {
+  background: #ffffff;
+  color: #292524;
+  border-color: #d6d3d1;
+}
+body[data-theme="light"] [style*="background-color: rgb(15, 23, 42)"],
+body[data-theme="light"] [style*="background: rgb(15, 23, 42)"],
+body[data-theme="light"] [style*="background-color: rgb(17, 25, 46)"] {
+  background: #ffffff !important;
+  color: #171717 !important;
+  border-color: #e7e0d6 !important;
+}
