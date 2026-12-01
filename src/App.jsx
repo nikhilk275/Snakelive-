@@ -907,7 +907,18 @@ const handleEmailAuth = async (e) => {
       email: authEmail,
       password: authPassword,
     });
-    if (error) setAuthError(error.message);
+    if (error) {
+      setAuthError(error.message);
+    } else {
+      const { error: profileError } = await supabase.auth.updateUser({
+        data: { display_name: authName.trim() },
+      });
+      if (profileError) {
+        setAuthError("Login ho gaya, username save nahi hua: " + profileError.message);
+      } else {
+        setAuthMessage("Welcome, " + authName.trim() + "!");
+      }
+    }
   }
 
   setAuthLoading(false);
@@ -1340,19 +1351,17 @@ const handleEmailAuth = async (e) => {
                     gap: "12px",
                   }}
                 >
-                  {authMode === "signup" && (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                      <label style={{ fontSize: "13px", color: "#cbd5e1", fontWeight: 500 }}>Display name</label>
-                      <input
-                        type="text"
-                        placeholder="Your name"
-                        value={authName}
-                        onChange={(e) => setAuthName(e.target.value)}
-                        required
-                        style={{ width: "100%", padding: "11px 12px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.16)", background: "#0d1017", color: "#fff", fontSize: "14px", boxSizing: "border-box" }}
-                      />
-                    </div>
-                  )}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <label style={{ fontSize: "13px", color: "#cbd5e1", fontWeight: 500 }}>Username / Display name</label>
+                    <input
+                      type="text"
+                      placeholder="Apna pasand ka naam likhein"
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      required
+                      style={{ width: "100%", padding: "11px 12px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.16)", background: "#0d1017", color: "#fff", fontSize: "14px", boxSizing: "border-box" }}
+                    />
+                  </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                     <label style={{ fontSize: "13px", color: "#cbd5e1", fontWeight: 500 }}>
                       Email address
