@@ -1049,22 +1049,14 @@ const handleEmailAuth = async (e) => {
         {tab === "account" && (
             <section className="card" style={{ marginTop: "12px" }}>
               <h3 style={{ margin: "0 0 8px 0" }}>Account</h3>
-              <div style={{ margin: "12px 0", border: "1px solid rgba(148,163,184,0.25)", borderRadius: 12, overflow: "hidden" }}>
-                <button type="button" onClick={() => setShowWebsiteSettings(v => !v)} aria-expanded={showWebsiteSettings} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 14, textAlign: "left", background: "transparent", color: "inherit", border: "none", cursor: "pointer" }}>
-                  <span><strong style={{ display: "block", fontSize: 16 }}>⚙️ Settings</strong><span className="meta" style={{ display: "block", marginTop: 4 }}>More website options and preferences</span></span>
-                  <span style={{ fontSize: 22 }}>{showWebsiteSettings ? "⌄" : "›"}</span>
-                </button>
-              </div>
-              {showWebsiteSettings && (
-                <div className="website-settings">
-                  <h3>🎨 Theme</h3>
-                  <p>Choose your preferred appearance</p>
-                  <div className="theme-options">
-                    <button type="button" onClick={() => setSiteTheme("dark")} aria-pressed={siteTheme === "dark"} className={"theme-choice " + (siteTheme === "dark" ? "selected" : "")}>🌙 Dark Mode</button>
-                    <button type="button" onClick={() => setSiteTheme("light")} aria-pressed={siteTheme === "light"} className={"theme-choice " + (siteTheme === "light" ? "selected" : "")}>☀️ Normal Mode</button>
-                  </div>
+              <div className="website-settings">
+                <h3>🎨 Theme</h3>
+                <p>Choose your preferred appearance</p>
+                <div className="theme-options">
+                  <button type="button" onClick={() => setSiteTheme("dark")} aria-pressed={siteTheme === "dark"} className={"theme-choice " + (siteTheme === "dark" ? "selected" : "")}>🌙 Dark Mode</button>
+                  <button type="button" onClick={() => setSiteTheme("light")} aria-pressed={siteTheme === "light"} className={"theme-choice " + (siteTheme === "light" ? "selected" : "")}>☀️ Normal Mode</button>
                 </div>
-              )}
+              </div>
               {authUser ? (
                 <div>
                   <div className="meta" style={{ marginTop: 4 }}>
@@ -1171,7 +1163,15 @@ const handleEmailAuth = async (e) => {
                   )}
                 </div>
               )}
-            </section>
+            
+              <div style={{ marginTop: 14, border: "1px solid rgba(148,163,184,0.25)", borderRadius: 12, overflow: "hidden" }}>
+                <button type="button" onClick={() => setShowWebsiteSettings(v => !v)} aria-expanded={showWebsiteSettings} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 14, textAlign: "left", background: "transparent", color: "inherit", border: "none", cursor: "pointer" }}>
+                  <span><strong style={{ display: "block", fontSize: 16 }}>⚙️ Settings</strong><span className="meta" style={{ display: "block", marginTop: 4 }}>More website options and preferences</span></span>
+                  <span style={{ fontSize: 22 }}>{showWebsiteSettings ? "⌄" : "›"}</span>
+                </button>
+                {showWebsiteSettings && <div style={{ padding: "0 14px 14px", color: "#94a3b8", fontSize: 13 }}>More settings coming soon.</div>}
+              </div>
+</section>
         )}
       </main>
 
