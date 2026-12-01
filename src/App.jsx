@@ -1323,7 +1323,15 @@ const handleEmailAuth = async (e) => {
           </div>
           <button
             type="button"
-            onClick={handleToggleListenerAudio}
+            onClick={() => {
+              const ytId = extractYouTubeId(liveMusicState?.src || "");
+              if (ytId) {
+                setListenerError("");
+                setListenerPlaying(value => !value);
+              } else {
+                handleToggleListenerAudio();
+              }
+            }}
             style={{
               background: "#22c55e",
               color: "#07110a",
@@ -1359,6 +1367,14 @@ const handleEmailAuth = async (e) => {
             ✕
           </button>
           <video ref={listenerVideoRef} src={liveMusicState?.src || ""} playsInline preload="auto" style={{ width: "1px", height: "1px", opacity: 0, position: "fixed", pointerEvents: "none" }} />
+          {listenerPlaying && extractYouTubeId(liveMusicState?.src || "") && (
+            <iframe
+              title="Background live music"
+              src={"https://www.youtube.com/embed/" + extractYouTubeId(liveMusicState?.src || "") + "?autoplay=1&playsinline=1"}
+              allow="autoplay; encrypted-media"
+              style={{ width: 1, height: 1, opacity: 0, position: "fixed", pointerEvents: "none" }}
+            />
+          )}
         </div>
       )}
 
