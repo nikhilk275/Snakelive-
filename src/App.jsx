@@ -600,6 +600,15 @@ useEffect(() => {
     }
   }, [isCreator, liveMusicState?.is_playing]);
   const [listenerPlaying, setListenerPlaying] = useState(false);
+  const [hideListenButton, setHideListenButton] = useState(false);
+  useEffect(() => {
+    if (!listenerPlaying) {
+      setHideListenButton(false);
+      return;
+    }
+    const timer = setTimeout(() => setHideListenButton(true), 5000);
+    return () => clearTimeout(timer);
+  }, [listenerPlaying]);
   const [listenerDismissed, setListenerDismissed] = useState(false);
   const [listenerError, setListenerError] = useState("");
   const listenerVideoRef = useRef(null);
@@ -1349,7 +1358,8 @@ const handleEmailAuth = async (e) => {
               fontWeight: 700,
               cursor: "pointer",
               flexShrink: 0,
-            }}
+            
+              display: hideListenButton ? "none" : "inline-flex",}}
           >
             {listenerPlaying ? "⏸ Pause" : "▶ Listen Live"}
           </button>
