@@ -589,6 +589,23 @@ useEffect(() => {
   );
 
   useEffect(() => {
+    if (!authUser?.id) return;
+    const pendingName = sessionStorage.getItem("snakelive_google_display_name");
+    if (!pendingName) return;
+
+    sessionStorage.removeItem("snakelive_google_display_name");
+    supabase.auth.updateUser({
+      data: { display_name: pendingName },
+    }).then(({ error }) => {
+      if (error) {
+        setAuthError("Google login ho gaya, username save nahi hua: " + error.message);
+      } else {
+        setAuthMessage("Welcome, " + pendingName + "!");
+      }
+    });
+  }, [authUser?.id]);
+
+  useEffect(() => {
     let active = true;
     const loadPosts = async () => {
       if (!authUser) return;
@@ -868,7 +885,14 @@ useEffect(() => {
 const handleGoogleLogin = async () => {
   setAuthError("");
   setAuthMessage("");
+
+  if (!authName.trim()) {
+    setAuthError("Google se continue karne se pehle username enter karein.");
+    return;
+  }
+
   setAuthLoading(true);
+  sessionStorage.setItem("snakelive_google_display_name", authName.trim());
 
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "google",
@@ -878,6 +902,7 @@ const handleGoogleLogin = async () => {
   });
 
   if (error) {
+    sessionStorage.removeItem("snakelive_google_display_name");
     setAuthError(error.message);
     setAuthLoading(false);
   }
@@ -1238,6 +1263,16 @@ const handleEmailAuth = async (e) => {
                   <p className="meta" style={{ marginTop: 0 }}>
                     Google se sign in karke account aur music controls use karein.
                   </p>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10 }}>
+                    <label style={{ fontSize: 13, color: "#cbd5e1", fontWeight: 500 }}>Google account username</label>
+                    <input
+                      type="text"
+                      placeholder="Google ke liye apna username likhein"
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      style={{ width: "100%", padding: "11px 12px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.16)", background: "#0d1017", color: "#fff", fontSize: 14, boxSizing: "border-box" }}
+                    />
+                  </div>
                   <button
                     className="btn"
                     type="button"
