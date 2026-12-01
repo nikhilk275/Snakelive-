@@ -1154,14 +1154,7 @@ const handleEmailAuth = async (e) => {
                     </div>
                     <button className="btn" type="button" onClick={handleLogout}>Logout</button>
                   </div>
-                  <button
-                    className="btn"
-                    type="button"
-                    onClick={handleLogout}
-                    style={{ marginTop: 12 }}
-                  >
-                    Logout
-                  </button>
+
 
                   {isCreator && (
                   <div
