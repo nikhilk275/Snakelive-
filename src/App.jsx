@@ -431,6 +431,7 @@ export default function App() {
 
   const [authMode, setAuthMode] = useState("login"); // "login" ya "signup"
 const [authEmail, setAuthEmail] = useState("");
+const [authName, setAuthName] = useState("");
 const [authPassword, setAuthPassword] = useState("");
 const [authLoading, setAuthLoading] = useState(false);
 const [authMessage, setAuthMessage] = useState("");
@@ -578,6 +579,46 @@ useEffect(() => {
 
   const [user, setUser] = useState(null);
   const [following, setFollowing] = React.useState([]);
+
+  const displayName = (
+    authUser?.user_metadata?.display_name ||
+    authUser?.user_metadata?.full_name ||
+    authUser?.user_metadata?.name ||
+    authUser?.email?.split("@")[0] ||
+    "Member"
+  );
+
+  useEffect(() => {
+    let active = true;
+    const loadPosts = async () => {
+      if (!authUser) return;
+      const { data, error } = await supabase
+        .from("posts")
+        .select("id, content, user_id, created_at, display_name")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Feed load error:", error.message);
+        return;
+      }
+      if (!active || !Array.isArray(data)) return;
+
+      const loaded = data.map((post) => ({
+        id: post.id,
+        user: post.display_name ||
+          (post.user_id === authUser.id ? displayName : "SnakeLive Member"),
+        loc: post.created_at ? new Date(post.created_at).toLocaleString() : "",
+        cap: post.content,
+        user_id: post.user_id,
+        created_at: post.created_at,
+        visibility: "public",
+      }));
+      setPosts([...loaded, ...INITIAL_POSTS]);
+    };
+
+    loadPosts();
+    return () => { active = false; };
+  }, [authUser?.id, displayName]);
 
   const CREATOR_EMAIL = "yoovision275@gmail.com";
   const currentAuthEmail = (authUser?.email || authUser?.user_metadata?.email || "").trim().toLowerCase();
@@ -781,7 +822,7 @@ useEffect(() => {
       return;
     }
 
-    const authorEmail = authUser.email || authUser.user_metadata?.email || "User";
+    const authorEmail = displayName;
     const tempId = "local-" + Date.now();
     const newItem = {
       id: tempId,
@@ -801,7 +842,7 @@ useEffect(() => {
     try {
       const { error } = await supabase
         .from("posts")
-        .insert([{ content: cleanText, user_id: authUser.id }]);
+        .insert([{ content: cleanText, user_id: authUser.id, display_name: displayName }]);
 
       if (error) throw error;
       setStatusMsg("Post publish ho gaya.");
@@ -849,9 +890,15 @@ const handleEmailAuth = async (e) => {
   setAuthLoading(true);
 
   if (authMode === "signup") {
+    if (!authName.trim()) {
+      setAuthError("Apna display name enter karein.");
+      setAuthLoading(false);
+      return;
+    }
     const { error } = await supabase.auth.signUp({
       email: authEmail,
       password: authPassword,
+      options: { data: { display_name: authName.trim() } },
     });
     if (error) setAuthError(error.message);
     else setAuthMessage("Account ban gaya! Email verification link check karein.");
@@ -1100,8 +1147,12 @@ const handleEmailAuth = async (e) => {
               </div>
               {authUser ? (
                 <div>
-                  <div className="meta" style={{ marginTop: 4 }}>
-                    Logged in: {renderVal(authUser.email || authUser.user_metadata?.email || "Google User")}
+                  <div style={{ marginTop: 8, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                    <div>
+                      <strong style={{ display: "block" }}>Hello, {renderVal(displayName)}!</strong>
+                      <div className="meta">{renderVal(authUser.email || authUser.user_metadata?.email || "Google User")}</div>
+                    </div>
+                    <button className="btn" type="button" onClick={handleLogout}>Logout</button>
                   </div>
                   <button
                     className="btn"
@@ -1296,6 +1347,19 @@ const handleEmailAuth = async (e) => {
                     gap: "12px",
                   }}
                 >
+                  {authMode === "signup" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                      <label style={{ fontSize: "13px", color: "#cbd5e1", fontWeight: 500 }}>Display name</label>
+                      <input
+                        type="text"
+                        placeholder="Your name"
+                        value={authName}
+                        onChange={(e) => setAuthName(e.target.value)}
+                        required
+                        style={{ width: "100%", padding: "11px 12px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.16)", background: "#0d1017", color: "#fff", fontSize: "14px", boxSizing: "border-box" }}
+                      />
+                    </div>
+                  )}
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                     <label style={{ fontSize: "13px", color: "#cbd5e1", fontWeight: 500 }}>
                       Email address
