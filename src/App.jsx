@@ -123,6 +123,17 @@ const addPost = async (e) => {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
+
+    // YouTube URLs must play through the YouTube iframe, not HTML audio.
+    if (!isCreator && extractYouTubeId(liveMusicSrc || "")) {
+      try {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+      } catch (_) {}
+      setStatusMsg("");
+      return;
+    }
     if (!isCreator && liveMusicSrc) {
       if (audio.src !== liveMusicSrc) {
         audio.src = liveMusicSrc;
