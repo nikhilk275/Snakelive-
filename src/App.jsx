@@ -814,33 +814,7 @@ const handleEmailAuth = async (e) => {
         <span className="brand">snakelive</span>
   <button type="button" onClick={() => { if (isPlaying && !isCreator) { setIsPlaying(false); setListenerPlaying(false); if (listenerVideoRef.current) { try { listenerVideoRef.current.pause(); listenerVideoRef.current.currentTime = 0; } catch (_) {} } } else { setIsMusicOpen(true); } }} style={{ backgroundColor: isPlaying ? "#10b981" : "#1e293b", color: isPlaying ? "#042f2e" : "#e2e8f0", border: "1px solid rgba(148, 163, 184, 0.3)", borderRadius: "999px", padding: "4px 10px", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>{isPlaying ? "♪ Music On" : "♪ Music"}</button>
       </header>
-        {liveSong && !isCreator && (
-          <div style={{ margin: "10px 16px", padding: 12, borderRadius: 10, border: "1px solid rgba(251,191,36,0.5)", background: "#111827" }}>
-            {!liveListening ? (
-              <button type="button" onClick={() => setLiveListening(true)} style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "none", background: "#10b981", color: "#042f2e", fontWeight: 700, cursor: "pointer" }}>
-                {"\u25B6 Listen Live: " + liveSong.title}
-              </button>
-            ) : (
-              <div>
-                <div style={{ fontSize: 12, color: "#fbbf24", marginBottom: 6 }}>{"Live: " + liveSong.title}</div>
-                {extractYouTubeId(liveSong.url) ? (
-                  <iframe key={liveSong.at} width="100%" height="120" src={"https://www.youtube.com/embed/" + extractYouTubeId(liveSong.url) + "?autoplay=1"} title="Live" allow="autoplay; encrypted-media" style={{ border: 0 }} />
-                ) : (
-                  <audio key={liveSong.at} src={liveSong.url} autoPlay controls style={{ width: "100%" }} />
-                )}
-                <button type="button" onClick={(e) => {
-                    const box = e.currentTarget.parentElement;
-                    const aud = box ? box.querySelector("audio") : null;
-                    if (aud) { try { aud.pause(); aud.src = ""; } catch (_) {} }
-                    setLiveListening(false);
-                    if (typeof setLiveSong === "function") { try { setLiveSong(null); } catch (_) {} }
-                  }} style={{ marginTop: 6, background: "none", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: 12 }}>Stop</button>
-              </div>
-            )}
-          </div>
-        )}
-
-      <>
+        <>
       <main className="container">
         {tab === "home" && (
           <>
