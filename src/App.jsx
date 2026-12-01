@@ -1366,13 +1366,19 @@ const handleEmailAuth = async (e) => {
           >
             ✕
           </button>
-          <video ref={listenerVideoRef} src={liveMusicState?.src || ""} playsInline preload="auto" style={{ width: "1px", height: "1px", opacity: 0, position: "fixed", pointerEvents: "none" }} />
+          <video
+            ref={listenerVideoRef}
+            src={extractYouTubeId(liveMusicState?.src || "") ? undefined : (liveMusicState?.src || "")}
+            playsInline
+            preload="auto"
+            style={{ width: "1px", height: "1px", opacity: 0, position: "fixed", pointerEvents: "none" }}
+          />
           {listenerPlaying && extractYouTubeId(liveMusicState?.src || "") && (
             <iframe
               title="Background live music"
               src={"https://www.youtube.com/embed/" + extractYouTubeId(liveMusicState?.src || "") + "?autoplay=1&playsinline=1"}
               allow="autoplay; encrypted-media"
-              style={{ width: 1, height: 1, opacity: 0, position: "fixed", pointerEvents: "none" }}
+              style={{ width: 200, height: 200, opacity: 0, position: "fixed", left: -220, bottom: 0, pointerEvents: "none" }}
             />
           )}
         </div>
