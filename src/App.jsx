@@ -801,7 +801,7 @@ useEffect(() => {
     try {
       const { error } = await supabase
         .from("posts")
-        .insert([{ content: cleanText, author_email: authorEmail }]);
+        .insert([{ content: cleanText, user_id: authUser.id }]);
 
       if (error) throw error;
       setStatusMsg("Post publish ho gaya.");
