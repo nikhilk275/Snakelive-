@@ -823,7 +823,7 @@ const handleEmailAuth = async (e) => {
         )}
       <header className="topbar">
         <span className="brand">snakelive</span>
-  <button type="button" onClick={() => { if (isPlaying && !isCreator) { setIsPlaying(false); setListenerPlaying(false); if (listenerVideoRef.current) { try { listenerVideoRef.current.pause(); listenerVideoRef.current.currentTime = 0; } catch (_) {} } } else { setIsMusicOpen(true); } }} style={{ backgroundColor: isPlaying ? "#10b981" : "#1e293b", color: isPlaying ? "#042f2e" : "#e2e8f0", border: "1px solid rgba(148, 163, 184, 0.3)", borderRadius: "999px", padding: "4px 10px", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>{isPlaying ? "♪ Music On" : "♪ Music"}</button>
+  <button type="button" onClick={() => { if (isPlaying && !isCreator) { setIsPlaying(false); setListenerPlaying(false); if (listenerVideoRef.current) { try { listenerVideoRef.current.pause(); listenerVideoRef.current.currentTime = 0; } catch (_) {} } } else { setIsMusicOpen(true); } }} style={{ backgroundColor: isPlaying ? "#10b981" : "#1e293b", color: isPlaying ? "#042f2e" : "#e2e8f0", border: "1px solid rgba(148, 163, 184, 0.3)", borderRadius: "999px", padding: "4px 10px", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>{(!isCreator ? listenerPlaying : isPlaying) ? "♪ Music On" : "♪ Music"}</button>
       </header>
         <>
       <main className="container">
