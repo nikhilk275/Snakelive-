@@ -745,11 +745,8 @@ useEffect(() => {
 
   const [isMusicOpen, setIsMusicOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [showWelcome, setShowWelcome] = React.useState(() => {
-    try { return !localStorage.getItem("snakelive_welcome_seen"); } catch (e) { return false; }
-  });
+  const [showWelcome, setShowWelcome] = React.useState(true);
   const closeWelcome = () => {
-    try { localStorage.setItem("snakelive_welcome_seen", "1"); } catch (e) {}
     setShowWelcome(false);
   };
   const handleOpenMusic = React.useCallback(() => setIsMusicOpen(true), []);
