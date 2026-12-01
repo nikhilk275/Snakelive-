@@ -771,7 +771,48 @@ useEffect(() => {
   };
   const handleOpenMusic = React.useCallback(() => setIsMusicOpen(true), []);
   const handleCloseMusic = React.useCallback(() => setIsMusicOpen(false), []);
-  const addPost = typeof window !== 'undefined' ? window.addPost : undefined;
+  const addPost = async (e) => {
+    e.preventDefault();
+    const cleanText = (typeof text === "string" ? text : "").trim();
+    if (!cleanText) return;
+
+    if (!authUser) {
+      setStatusMsg("Post karne ke liye pehle Account tab se login karein.");
+      return;
+    }
+
+    const authorEmail = authUser.email || authUser.user_metadata?.email || "User";
+    const tempId = "local-" + Date.now();
+    const newItem = {
+      id: tempId,
+      user: authorEmail,
+      loc: "Just now",
+      cap: cleanText,
+      visibility: "public",
+      user_id: authUser.id,
+      created_at: new Date().toISOString(),
+    };
+
+    setPosting(true);
+    setStatusMsg("");
+    setPosts((prev) => [newItem, ...(Array.isArray(prev) ? prev : [])]);
+    setText("");
+
+    try {
+      const { error } = await supabase
+        .from("posts")
+        .insert([{ content: cleanText, author_email: authorEmail }]);
+
+      if (error) throw error;
+      setStatusMsg("Post publish ho gaya.");
+    } catch (err) {
+      setPosts((prev) => prev.filter((post) => post.id !== tempId));
+      setText(cleanText);
+      setStatusMsg("Post save nahi hua: " + (err?.message || "Connection check karein."));
+    } finally {
+      setPosting(false);
+    }
+  };
   const toggleFollow = (email) => {
     if (!email) return;
     setFollowing((prev) =>
