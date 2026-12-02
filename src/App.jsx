@@ -586,6 +586,13 @@ useEffect(() => {
 
   const [user, setUser] = useState(null);
   const [following, setFollowing] = React.useState([]);
+  const [socialLikes, setSocialLikes] = useState([]);
+  const [socialComments, setSocialComments] = useState([]);
+  const [socialSaved, setSocialSaved] = useState([]);
+  const [commentOpenPost, setCommentOpenPost] = useState(null);
+  const [commentDraft, setCommentDraft] = useState("");
+  const [shareCounts, setShareCounts] = useState({});
+
 
   const displayName = (
     authUser?.user_metadata?.display_name ||
@@ -645,6 +652,95 @@ useEffect(() => {
     loadPosts();
     return () => { active = false; };
   }, [authUser?.id, displayName]);
+
+  useEffect(() => {
+    let active = true;
+    const loadSocialData = async () => {
+      if (!authUser?.id) {
+        setSocialLikes([]);
+        setSocialComments([]);
+        setSocialSaved([]);
+        return;
+      }
+      const [likesRes, commentsRes, savedRes] = await Promise.all([
+        supabase.from("post_likes").select("post_id,user_id"),
+        supabase.from("post_comments").select("id,post_id,user_id,display_name,comment_text,created_at").order("created_at", { ascending: true }),
+        supabase.from("saved_posts").select("post_id,user_id").eq("user_id", authUser.id)
+      ]);
+      if (!active) return;
+      if (!likesRes.error) setSocialLikes(likesRes.data || []);
+      if (!commentsRes.error) setSocialComments(commentsRes.data || []);
+      if (!savedRes.error) setSocialSaved(savedRes.data || []);
+      if (likesRes.error) console.error("Likes load error:", likesRes.error.message);
+      if (commentsRes.error) console.error("Comments load error:", commentsRes.error.message);
+      if (savedRes.error) console.error("Saved posts load error:", savedRes.error.message);
+    };
+    loadSocialData();
+    return () => { active = false; };
+  }, [authUser?.id]);
+
+  const togglePostLike = async (post) => {
+    if (!authUser) { setStatusMsg("Like karne ke liye login karein."); return; }
+    if (!post?.id || String(post.id).startsWith("init-") || String(post.id).startsWith("local-")) return;
+    const liked = socialLikes.some(x => String(x.post_id) === String(post.id) && x.user_id === authUser.id);
+    const result = liked
+      ? await supabase.from("post_likes").delete().eq("post_id", post.id).eq("user_id", authUser.id)
+      : await supabase.from("post_likes").insert([{ post_id: post.id, user_id: authUser.id }]);
+    if (result.error) { setStatusMsg("Like update nahi hua: " + result.error.message); return; }
+    setSocialLikes(prev => liked
+      ? prev.filter(x => !(String(x.post_id) === String(post.id) && x.user_id === authUser.id))
+      : [...prev, { post_id: post.id, user_id: authUser.id }]);
+  };
+
+  const togglePostSave = async (post) => {
+    if (!authUser) { setStatusMsg("Save karne ke liye login karein."); return; }
+    if (!post?.id || String(post.id).startsWith("init-") || String(post.id).startsWith("local-")) return;
+    const saved = socialSaved.some(x => String(x.post_id) === String(post.id));
+    const result = saved
+      ? await supabase.from("saved_posts").delete().eq("post_id", post.id).eq("user_id", authUser.id)
+      : await supabase.from("saved_posts").insert([{ post_id: post.id, user_id: authUser.id }]);
+    if (result.error) { setStatusMsg("Save update nahi hua: " + result.error.message); return; }
+    setSocialSaved(prev => saved
+      ? prev.filter(x => String(x.post_id) !== String(post.id))
+      : [...prev, { post_id: post.id, user_id: authUser.id }]);
+  };
+
+  const addPostComment = async (post) => {
+    const message = commentDraft.trim();
+    if (!authUser) { setStatusMsg("Comment karne ke liye login karein."); return; }
+    if (!message || !post?.id || String(post.id).startsWith("init-") || String(post.id).startsWith("local-")) return;
+    const { data, error } = await supabase.from("post_comments").insert([{
+      post_id: post.id, user_id: authUser.id, display_name: displayName, comment_text: message
+    }]).select("id,post_id,user_id,display_name,comment_text,created_at").single();
+    if (error) { setStatusMsg("Comment save nahi hua: " + error.message); return; }
+    setSocialComments(prev => [...prev, data]);
+    setCommentDraft("");
+  };
+
+  const sharePost = async (post) => {
+    const url = window.location.href;
+    const shareText = post?.cap || "SnakeLive post";
+    try {
+      if (navigator.share) await navigator.share({ title: "SnakeLive", text: shareText, url });
+      else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+        setStatusMsg("Post link copy ho gaya.");
+      }
+      setShareCounts(prev => ({ ...prev, [post.id]: (prev[post.id] || 0) + 1 }));
+    } catch (err) {
+      if (err?.name !== "AbortError") setStatusMsg("Share nahi ho paya.");
+    }
+  };
+
+  const deleteOwnPost = async (post) => {
+    if (!authUser || post?.user_id !== authUser.id) return;
+    if (!window.confirm("Kya aap apni ye post delete karna chahte hain?")) return;
+    const { error } = await supabase.from("posts").delete().eq("id", post.id).eq("user_id", authUser.id);
+    if (error) { setStatusMsg("Post delete nahi hui: " + error.message); return; }
+    setPosts(prev => prev.filter(item => String(item.id) !== String(post.id)));
+    setStatusMsg("Post delete ho gayi.");
+  };
+
 
   const CREATOR_EMAIL = "yoovision275@gmail.com";
   const currentAuthEmail = (authUser?.email || authUser?.user_metadata?.email || "").trim().toLowerCase();
@@ -837,6 +933,9 @@ useEffect(() => {
 
   const [isMusicOpen, setIsMusicOpen] = useState(false);
   const [showWebsiteSettings, setShowWebsiteSettings] = useState(false);
+  const [showMyPosts, setShowMyPosts] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [editProfileName, setEditProfileName] = useState("");
   const [isPlaying, setIsPlaying] = useState(false);
   const [showWelcome, setShowWelcome] = React.useState(true);
   const closeWelcome = () => {
@@ -1015,7 +1114,17 @@ useEffect(() => {
   await supabase.auth.signOut();
 };
 
-const handleGoogleLogin = async () => {
+const handleSaveProfile = async () => {
+    const cleanName = editProfileName.trim();
+    if (!cleanName || !authUser) return;
+    const { data, error } = await supabase.auth.updateUser({ data: { display_name: cleanName } });
+    if (error) { setAuthError(error.message); return; }
+    if (data?.user) setAuthUser(data.user);
+    setEditingProfile(false);
+    setAuthMessage("Profile updated successfully.");
+  };
+
+  const handleGoogleLogin = async () => {
   setAuthError("");
   setAuthMessage("");
 
@@ -1317,6 +1426,7 @@ const handleEmailAuth = async (e) => {
             })
             .map((p) => (
               <div className="card" key={p.id}>
+                <div className="sl-post-head">
                 <div className="meta">
                   {renderVal(p.user)} · {renderVal(p.loc)}
                   {String(p.id || "").startsWith("init-") && (
@@ -1333,31 +1443,84 @@ const handleEmailAuth = async (e) => {
                       Sample
                     </span>
                   )}
-                  {user && p.user && p.user !== user.email && (
-                    <button
-                      type="button"
-                      onClick={() => toggleFollow(p.user)}
-                      style={{
-                        marginLeft: 8,
-                        padding: "2px 8px",
-                        borderRadius: 999,
-                        fontSize: 11,
-                        cursor: "pointer",
-                        border: "1px solid rgba(45, 212, 191, 0.35)",
-                        background: following.includes(p.user) ? "rgba(16, 185, 129, 0.2)" : "transparent",
-                        color: following.includes(p.user) ? "#6ee7b7" : "#5eead4",
-                      }}
-                    >
-                      {following.includes(p.user) ? "Following" : "Follow"}
-                    </button>
-                  )}
+
                 </div>
+                {p.user && !(authUser?.id && p.user_id === authUser.id) && (
+                  <button
+                    type="button"
+                    className="sl-post-follow"
+                    onClick={() => {
+                      if (!authUser) { setStatusMsg("Follow karne ke liye pehle login karein."); return; }
+                      toggleFollow(p.user);
+                    }}
+                  >
+                    {following.includes(p.user) ? "Following" : "Follow"}
+                  </button>
+                )}
+                <details className="sl-post-menu">
+                  <summary aria-label="Post menu">•••</summary>
+                  <div className="sl-post-menu-panel">
+                    {Boolean(authUser?.id && p.user_id && p.user_id === authUser.id) ? (
+                      <button type="button" className="sl-menu-danger" onClick={() => deleteOwnPost(p)}>🗑️ Delete Post</button>
+                    ) : (
+                      <>
+                        <button type="button" onClick={() => togglePostSave(p)} disabled={!authUser || String(p.id).startsWith("init-") || String(p.id).startsWith("local-")}>
+                          {socialSaved.some(x => String(x.post_id) === String(p.id)) ? "🔖 Remove from favorites" : "🔖 Add to favorites"}
+                        </button>
+                        {p.user && <button type="button" onClick={() => {
+                          if (!authUser) { setStatusMsg("Unfollow karne ke liye pehle login karein."); return; }
+                          setFollowing(prev => prev.filter(email => email !== p.user));
+                          setStatusMsg("Unfollow kar diya.");
+                        }}>Unfollow</button>}
+                        <button type="button" onClick={() => setStatusMsg("Report feature abhi available nahi hai; report backend setup baaki hai.")}>🚩 Report</button>
+                        <button type="button" onClick={async () => {
+                          const link = window.location.origin + window.location.pathname + "#post-" + encodeURIComponent(p.id);
+                          try {
+                            await navigator.clipboard.writeText(link);
+                            setStatusMsg("Post link copy ho gaya.");
+                          } catch {
+                            setStatusMsg("Link copy nahi ho paya; browser clipboard permission check karein.");
+                          }
+                        }}>🔗 Copy link</button>
+                        <button type="button" onClick={() => sharePost(p)}>↗ Share to...</button>
+                        <button type="button" onClick={() => setStatusMsg("Account: " + (p.user || "Unknown") + " · Profile details abhi available nahi hain.")}>ⓘ About this account</button>
+                      </>
+                    )}
+                  </div>
+                </details>                </div>
                 {p.cap && <div style={{ marginTop: 8, whiteSpace: "pre-wrap" }}>{renderVal(p.cap)}</div>}
                 {p.media_url && p.media_type === "image" && (
                   <img src={p.media_url} alt="Post" loading="lazy" style={{ width: "100%", maxHeight: 520, objectFit: "contain", borderRadius: 12, marginTop: 10, background: "#080d16" }} />
                 )}
                 {p.media_url && p.media_type === "video" && (
                   <video src={p.media_url} controls playsInline preload="metadata" style={{ width: "100%", maxHeight: 520, borderRadius: 12, marginTop: 10, background: "#080d16" }} />
+                )}
+                <div className="sl-social-row">
+                  <button type="button" className={socialLikes.some(x => String(x.post_id) === String(p.id) && x.user_id === authUser?.id) ? "sl-social-active" : ""} onClick={() => togglePostLike(p)} disabled={!authUser || String(p.id).startsWith("init-") || String(p.id).startsWith("local-")}>
+                    ❤️ <span>{socialLikes.filter(x => String(x.post_id) === String(p.id)).length}</span>
+                  </button>
+                  <button type="button" onClick={() => setCommentOpenPost(commentOpenPost === p.id ? null : p.id)}>
+                    💬 <span>{socialComments.filter(x => String(x.post_id) === String(p.id)).length}</span>
+                  </button>
+                  <button type="button" onClick={() => sharePost(p)}>
+                    🔗 <span>{shareCounts[p.id] || 0}</span>
+                  </button>
+                  <button type="button" className={socialSaved.some(x => String(x.post_id) === String(p.id)) ? "sl-social-active" : ""} onClick={() => togglePostSave(p)} disabled={!authUser || String(p.id).startsWith("init-") || String(p.id).startsWith("local-")}>
+                    🔖 <span>{socialSaved.some(x => String(x.post_id) === String(p.id)) ? 1 : 0}</span>
+                  </button>
+                </div>
+                {commentOpenPost === p.id && (
+                  <div className="sl-comment-panel">
+                    {socialComments.filter(x => String(x.post_id) === String(p.id)).map(comment => (
+                      <div className="sl-comment" key={comment.id}>
+                        <strong>{comment.display_name || "Member"}</strong> {comment.comment_text}
+                      </div>
+                    ))}
+                    <div className="sl-comment-form">
+                      <input value={commentDraft} onChange={e => setCommentDraft(e.target.value)} placeholder="Comment likhein..." />
+                      <button type="button" onClick={() => addPostComment(p)}>➤</button>
+                    </div>
+                  </div>
                 )}
               </div>
             ))}
@@ -1421,6 +1584,22 @@ const handleEmailAuth = async (e) => {
                     <button className="btn" type="button" onClick={handleLogout}>Logout</button>
                   </div>
 
+
+                  <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "rgba(148,163,184,0.08)" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                      <div style={{ width: 56, height: 56, borderRadius: "50%", display: "grid", placeItems: "center", background: "#334155", color: "#fff", fontSize: 23, fontWeight: 700 }}>{(displayName || "S").charAt(0).toUpperCase()}</div>
+                      <div><strong>{renderVal(displayName)}</strong><div className="meta">{renderVal(authUser.email || "Member")}</div></div>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-around", textAlign: "center", margin: "16px 0" }}>
+                      <div><strong>{posts.filter(p => p.user_id === authUser.id).length}</strong><div className="meta">Posts</div></div>
+                      <div><strong>—</strong><div className="meta">Followers</div></div>
+                      <div><strong>{following.length}</strong><div className="meta">Following</div></div>
+                    </div>
+                    <button className="btn" type="button" onClick={() => { setEditProfileName(displayName || ""); setEditingProfile(v => !v); }}>{editingProfile ? "Cancel" : "✏️ Edit Profile"}</button>
+                    {editingProfile && <div style={{ display: "flex", gap: 8, marginTop: 10 }}><input value={editProfileName} onChange={e => setEditProfileName(e.target.value)} placeholder="Display name" style={{ minWidth: 0, flex: 1, padding: 10, borderRadius: 8 }} /><button className="btn" type="button" onClick={handleSaveProfile}>Save</button></div>}
+                    <button className="btn" type="button" onClick={() => setShowMyPosts(v => !v)} style={{ marginTop: 10, width: "100%" }}>{showMyPosts ? "Hide Your Posts" : "📝 Your Posts"}</button>
+                    {showMyPosts && <div style={{ marginTop: 10 }}>{posts.filter(p => p.user_id === authUser.id).length === 0 ? <p className="meta">Abhi aapki koi post nahi hai.</p> : posts.filter(p => p.user_id === authUser.id).map(post => <div key={post.id} className="card" style={{ marginTop: 8 }}>{post.media_url && (post.media_type === "video" ? <video src={post.media_url} controls style={{ width: "100%", borderRadius: 8 }} /> : <img src={post.media_url} alt="Your post" style={{ width: "100%", borderRadius: 8 }} />)}<div>{renderVal(post.cap || post.content || "")}</div></div>)}</div>}
+                  </div>
 
                   {isCreator && (
                   <div
