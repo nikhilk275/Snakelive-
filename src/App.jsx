@@ -1122,10 +1122,9 @@ useEffect(() => {
       const { data, error } = await supabase.from("user_follows").insert([{
         follower_id: authUser.id,
         following_id: targetId,
-        following_name: post.user || "SnakeLive Member"
-      }]).select("following_id, following_name").single();
+      }]).select("following_id").single();
       if (error) { setStatusMsg("Follow nahi hua: " + error.message); return; }
-      setFollowing(prev => [...prev, data || { following_id: targetId, following_name: post.user }]);
+      setFollowing(prev => [...prev, data || { following_id: targetId }]);
       setStatusMsg("Follow kar liya.");
     }
   };
@@ -1135,7 +1134,7 @@ useEffect(() => {
     if (!authUser?.id) { setFollowing([]); return () => { active = false; }; }
     const loadFollowing = async () => {
       const { data, error } = await supabase.from("user_follows")
-        .select("following_id, following_name")
+        .select("following_id")
         .eq("follower_id", authUser.id);
       if (active && !error) setFollowing(Array.isArray(data) ? data : []);
       if (error) console.error("Following load error:", error.message);
@@ -1400,7 +1399,7 @@ const handleEmailAuth = async (e) => {
                             fontWeight: 700,
                           }}
                         >
-                          {String(person.following_name || "SM").slice(0, 2).toUpperCase()}
+                          {String(posts.find(post => post.user_id === person.following_id)?.user || "SM").slice(0, 2).toUpperCase()}
                         </div>
                       </div>
                       <span
@@ -1413,7 +1412,7 @@ const handleEmailAuth = async (e) => {
                           whiteSpace: "nowrap",
                         }}
                       >
-                        {renderVal(person.following_name || "SnakeLive Member")}
+                        {renderVal(posts.find(post => post.user_id === person.following_id)?.user || "SnakeLive Member")}
                       </span>
                     </div>
                   ))}
@@ -1658,14 +1657,20 @@ const handleEmailAuth = async (e) => {
 
                   <div className="account-profile-card" style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "rgba(148,163,184,0.08)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      {(authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || authUser.user_metadata?.photo_url) ? <img src={authUser.user_metadata.avatar_url || authUser.user_metadata.picture || authUser.user_metadata.photo_url} alt="Profile" referrerPolicy="no-referrer" style={{ width: 60, height: 60, borderRadius: "50%", objectFit: "cover", border: "2px solid #10b981" }} /> : <div style={{ width: 60, height: 60, borderRadius: "50%", display: "grid", placeItems: "center", background: isCreator ? "#78350f" : "#334155", color: "#fff", fontSize: 23, fontWeight: 700, border: isCreator ? "2px solid #fbbf24" : "2px solid #10b981" }}>{(displayName || "S").charAt(0).toUpperCase()}</div>}
+                    <div style={{ position: "relative", width: 72, height: 72, flexShrink: 0 }}>
+                      {(authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || authUser.user_metadata?.photo_url) ? (
+                        <img src={authUser.user_metadata.avatar_url || authUser.user_metadata.picture || authUser.user_metadata.photo_url} alt="Profile" referrerPolicy="no-referrer" style={{ width: 72, height: 72, borderRadius: "50%", objectFit: "cover", border: "2px solid #10b981" }} />
+                      ) : (
+                        <div style={{ width: 72, height: 72, borderRadius: "50%", display: "grid", placeItems: "center", background: isCreator ? "#78350f" : "#334155", color: "#fff", fontSize: 23, fontWeight: 700, border: isCreator ? "2px solid #fbbf24" : "2px solid #10b981" }}>{(displayName || "S").charAt(0).toUpperCase()}</div>
+                      )}
+                      <label title="Change profile photo" aria-label="Change profile photo" style={{ position: "absolute", right: -2, bottom: -2, width: 27, height: 27, borderRadius: "50%", background: "#10b981", border: "2px solid #0f172a", display: "grid", placeItems: "center", cursor: "pointer", fontSize: 14 }}>
+                        📷
+                        <input type="file" accept="image/*" onChange={handleProfilePhoto} disabled={profilePhotoUploading} style={{ display: "none" }} />
+                      </label>
+                    </div>
                       <div><strong>{renderVal(displayName)}</strong><div className="meta">{renderVal(authUser.email || "Member")}</div></div>
                     </div>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
-                      <label className="btn" style={{ cursor: "pointer", display: "inline-block" }}>
-                        {profilePhotoUploading ? "Uploading..." : "📷 Change Photo"}
-                        <input type="file" accept="image/*" onChange={handleProfilePhoto} disabled={profilePhotoUploading} style={{ display: "none" }} />
-                      </label>
                       {(authUser.user_metadata?.avatar_url) && <button className="btn" type="button" onClick={handleRemoveProfilePhoto}>Remove Photo</button>}
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-around", textAlign: "center", margin: "16px 0" }}>
