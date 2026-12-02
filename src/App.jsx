@@ -586,6 +586,7 @@ useEffect(() => {
 
   const [user, setUser] = useState(null);
   const [following, setFollowing] = React.useState([]);
+  const [profilePhotoUploading, setProfilePhotoUploading] = useState(false);
   const [socialLikes, setSocialLikes] = useState([]);
   const [socialComments, setSocialComments] = useState([]);
   const [socialSaved, setSocialSaved] = useState([]);
@@ -625,7 +626,7 @@ useEffect(() => {
       if (!authUser) return;
       const { data, error } = await supabase
         .from("posts")
-        .select("id, content, user_id, created_at, display_name, media_url, media_type")
+        .select("id, content, user_id, created_at, display_name, media_url, media_type, avatar_url")
         .order("created_at", { ascending: false });
 
       if (error) {
@@ -642,6 +643,7 @@ useEffect(() => {
         cap: post.content,
         media_url: post.media_url || "",
         media_type: post.media_type || "",
+        avatar_url: post.avatar_url || "",
         user_id: post.user_id,
         created_at: post.created_at,
         visibility: "public",
@@ -710,7 +712,8 @@ useEffect(() => {
     if (!authUser) { setStatusMsg("Comment karne ke liye login karein."); return; }
     if (!message || !post?.id || String(post.id).startsWith("init-") || String(post.id).startsWith("local-")) return;
     const { data, error } = await supabase.from("post_comments").insert([{
-      post_id: post.id, user_id: authUser.id, display_name: displayName, comment_text: message
+      post_id: post.id, user_id: authUser.id, display_name: displayName, avatar_url: authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || authUser.user_metadata?.photo_url || null,
+       comment_text: message
     }]).select("id,post_id,user_id,display_name,comment_text,created_at").single();
     if (error) { setStatusMsg("Comment save nahi hua: " + error.message); return; }
     setSocialComments(prev => [...prev, data]);
@@ -969,6 +972,7 @@ useEffect(() => {
       id: tempId,
       user: displayName,
       loc: "Just now",
+      avatar_url: authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || authUser.user_metadata?.photo_url || "",
       cap: cleanText,
       media_url: "",
       media_type: "",
@@ -1007,14 +1011,14 @@ useEffect(() => {
           media_url: mediaUrl || null,
           media_type: mediaType || null,
         }])
-        .select("id, created_at")
+        .select("id, created_at, avatar_url")
         .single();
 
       if (error) throw error;
 
       setPosts((prev) => prev.map((post) =>
         post.id === tempId
-          ? { ...post, id: data.id, media_url: mediaUrl, media_type: mediaType, created_at: data.created_at }
+          ? { ...post, id: data.id, media_url: mediaUrl, media_type: mediaType, created_at: data.created_at, avatar_url: data.avatar_url || post.avatar_url }
           : post
       ));
       setText("");
@@ -1103,11 +1107,71 @@ useEffect(() => {
     }
   };
 
-  const toggleFollow = (email) => {
-    if (!email) return;
-    setFollowing((prev) =>
-      prev.includes(email) ? prev.filter((e) => e !== email) : [...prev, email]
-    );
+  const toggleFollow = async (post) => {
+    if (!authUser) { setStatusMsg("Follow karne ke liye pehle login karein."); return; }
+    const targetId = post?.user_id;
+    if (!targetId || targetId === authUser.id) return;
+    const existing = following.find(item => item.following_id === targetId);
+    if (existing) {
+      const { error } = await supabase.from("user_follows").delete()
+        .eq("follower_id", authUser.id).eq("following_id", targetId);
+      if (error) { setStatusMsg("Unfollow nahi hua: " + error.message); return; }
+      setFollowing(prev => prev.filter(item => item.following_id !== targetId));
+      setStatusMsg("Unfollow kar diya.");
+    } else {
+      const { data, error } = await supabase.from("user_follows").insert([{
+        follower_id: authUser.id,
+        following_id: targetId,
+        following_name: post.user || "SnakeLive Member"
+      }]).select("following_id, following_name").single();
+      if (error) { setStatusMsg("Follow nahi hua: " + error.message); return; }
+      setFollowing(prev => [...prev, data || { following_id: targetId, following_name: post.user }]);
+      setStatusMsg("Follow kar liya.");
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    if (!authUser?.id) { setFollowing([]); return () => { active = false; }; }
+    const loadFollowing = async () => {
+      const { data, error } = await supabase.from("user_follows")
+        .select("following_id, following_name")
+        .eq("follower_id", authUser.id);
+      if (active && !error) setFollowing(Array.isArray(data) ? data : []);
+      if (error) console.error("Following load error:", error.message);
+    };
+    loadFollowing();
+    return () => { active = false; };
+  }, [authUser?.id]);
+
+  const handleProfilePhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !authUser) return;
+    if (!file.type.startsWith("image/")) { setStatusMsg("Sirf image select karein."); return; }
+    if (file.size > 5 * 1024 * 1024) { setStatusMsg("Profile photo 5 MB se chhoti honi chahiye."); return; }
+    setProfilePhotoUploading(true);
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+      const path = `${authUser.id}/profile-${Date.now()}-${safeName}`;
+      const { error: uploadError } = await supabase.storage.from("post-media")
+        .upload(path, file, { upsert: true, contentType: file.type });
+      if (uploadError) throw uploadError;
+      const url = supabase.storage.from("post-media").getPublicUrl(path).data.publicUrl;
+      const { data, error } = await supabase.auth.updateUser({ data: { avatar_url: url } });
+      if (error) throw error;
+      if (data?.user) setAuthUser(data.user);
+      setStatusMsg("Profile photo update ho gayi.");
+    } catch (err) {
+      setStatusMsg("Photo upload nahi hui: " + (err?.message || "Dobara try karein."));
+    } finally { setProfilePhotoUploading(false); }
+  };
+
+  const handleRemoveProfilePhoto = async () => {
+    const { data, error } = await supabase.auth.updateUser({ data: { avatar_url: null } });
+    if (error) { setStatusMsg("Photo remove nahi hui: " + error.message); return; }
+    if (data?.user) setAuthUser(data.user);
+    setStatusMsg("Profile photo remove ho gayi.");
   };
 
   const handleLogout = async () => {
@@ -1300,7 +1364,7 @@ const handleEmailAuth = async (e) => {
                 >
                   {following.map((person) => (
                     <div
-                      key={renderVal(person)}
+                      key={person.following_id}
                       style={{
                         display: "flex",
                         flexDirection: "column",
@@ -1336,7 +1400,7 @@ const handleEmailAuth = async (e) => {
                             fontWeight: 700,
                           }}
                         >
-                          {renderVal(person).slice(0, 2).toUpperCase()}
+                          {String(person.following_name || "SM").slice(0, 2).toUpperCase()}
                         </div>
                       </div>
                       <span
@@ -1349,7 +1413,7 @@ const handleEmailAuth = async (e) => {
                           whiteSpace: "nowrap",
                         }}
                       >
-                        {renderVal(person)}
+                        {renderVal(person.following_name || "SnakeLive Member")}
                       </span>
                     </div>
                   ))}
@@ -1427,6 +1491,7 @@ const handleEmailAuth = async (e) => {
             .map((p) => (
               <div className="card" key={p.id}>
                 <div className="sl-post-head">
+                {p.avatar_url ? <img src={p.avatar_url} alt="" referrerPolicy="no-referrer" style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} /> : <div style={{ width: 34, height: 34, borderRadius: "50%", display: "grid", placeItems: "center", background: "#334155", color: "#fff", fontWeight: 700, flexShrink: 0 }}>{String(p.user || "S").charAt(0).toUpperCase()}</div>}
                 <div className="meta">
                   {renderVal(p.user)} · {renderVal(p.loc)}
                   {String(p.id || "").startsWith("init-") && (
@@ -1451,10 +1516,10 @@ const handleEmailAuth = async (e) => {
                     className="sl-post-follow"
                     onClick={() => {
                       if (!authUser) { setStatusMsg("Follow karne ke liye pehle login karein."); return; }
-                      toggleFollow(p.user);
+                      toggleFollow(p);
                     }}
                   >
-                    {following.includes(p.user) ? "Following" : "Follow"}
+                    {following.some(item => item.following_id === p.user_id) ? "Following" : "Follow"}
                   </button>
                 )}
                 <details className="sl-post-menu">
@@ -1469,8 +1534,7 @@ const handleEmailAuth = async (e) => {
                         </button>
                         {p.user && <button type="button" onClick={() => {
                           if (!authUser) { setStatusMsg("Unfollow karne ke liye pehle login karein."); return; }
-                          setFollowing(prev => prev.filter(email => email !== p.user));
-                          setStatusMsg("Unfollow kar diya.");
+                          toggleFollow(p);
                         }}>Unfollow</button>}
                         <button type="button" onClick={() => setStatusMsg("Report feature abhi available nahi hai; report backend setup baaki hai.")}>🚩 Report</button>
                         <button type="button" onClick={async () => {
@@ -1596,6 +1660,13 @@ const handleEmailAuth = async (e) => {
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                       {(authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || authUser.user_metadata?.photo_url) ? <img src={authUser.user_metadata.avatar_url || authUser.user_metadata.picture || authUser.user_metadata.photo_url} alt="Profile" referrerPolicy="no-referrer" style={{ width: 60, height: 60, borderRadius: "50%", objectFit: "cover", border: "2px solid #10b981" }} /> : <div style={{ width: 60, height: 60, borderRadius: "50%", display: "grid", placeItems: "center", background: isCreator ? "#78350f" : "#334155", color: "#fff", fontSize: 23, fontWeight: 700, border: isCreator ? "2px solid #fbbf24" : "2px solid #10b981" }}>{(displayName || "S").charAt(0).toUpperCase()}</div>}
                       <div><strong>{renderVal(displayName)}</strong><div className="meta">{renderVal(authUser.email || "Member")}</div></div>
+                    </div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                      <label className="btn" style={{ cursor: "pointer", display: "inline-block" }}>
+                        {profilePhotoUploading ? "Uploading..." : "📷 Change Photo"}
+                        <input type="file" accept="image/*" onChange={handleProfilePhoto} disabled={profilePhotoUploading} style={{ display: "none" }} />
+                      </label>
+                      {(authUser.user_metadata?.avatar_url) && <button className="btn" type="button" onClick={handleRemoveProfilePhoto}>Remove Photo</button>}
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-around", textAlign: "center", margin: "16px 0" }}>
                       <div><strong>{posts.filter(p => p.user_id === authUser.id).length}</strong><div className="meta">Posts</div></div>
