@@ -232,3 +232,36 @@ body[data-theme="light"] [style*="background-color: rgb(17, 25, 46)"] {
 .sl-post-head{align-items:center}
 .sl-post-follow{flex:0 0 auto;padding:5px 12px;border:1px solid rgba(45,212,191,.45);border-radius:999px;background:rgba(16,185,129,.12);color:#5eead4;font-size:12px;font-weight:700;cursor:pointer}
 .sl-post-follow:hover{background:rgba(16,185,129,.22)}
+
+
+/* Separate logged-in member and creator account dashboards */
+.account-dashboard { overflow: hidden; }
+.account-dashboard > h3 { font-size: 20px; letter-spacing: .2px; }
+.account-profile-card { border: 1px solid rgba(148,163,184,.2); }
+.member-dashboard .account-profile-card { border-color: rgba(16,185,129,.28); }
+.creator-dashboard { border: 1px solid rgba(251,191,36,.38) !important; }
+.creator-dashboard > h3 { color: #fbbf24; }
+.creator-dashboard-banner {
+  display: flex; align-items: center; gap: 11px; flex-wrap: wrap;
+  margin: 12px 0 16px; padding: 14px; border-radius: 12px;
+  background: linear-gradient(120deg, rgba(120,53,15,.38), rgba(30,41,59,.8));
+  border: 1px solid rgba(251,191,36,.35);
+}
+.creator-dashboard-icon {
+  width: 42px; height: 42px; flex: 0 0 42px; display: grid;
+  place-items: center; border-radius: 12px; background: #78350f;
+  color: #fbbf24; font-size: 25px; font-weight: 800;
+}
+.creator-dashboard-banner > div:nth-child(2) { flex: 1; min-width: 130px; }
+.creator-dashboard-banner > div:nth-child(2) strong { display: block; color: #fef3c7; }
+.creator-dashboard-banner > div:nth-child(2) div { margin-top: 3px; color: #cbd5e1; font-size: 12px; }
+.creator-dashboard-badge {
+  padding: 5px 8px; border-radius: 20px; background: rgba(251,191,36,.16);
+  border: 1px solid rgba(251,191,36,.4); color: #fbbf24;
+  font-size: 10px; font-weight: 800; letter-spacing: .7px;
+}
+body[data-theme="light"] .creator-dashboard-banner {
+  background: linear-gradient(120deg, #fffbeb, #fff7ed);
+}
+body[data-theme="light"] .creator-dashboard-banner > div:nth-child(2) strong { color: #92400e; }
+body[data-theme="light"] .creator-dashboard-banner > div:nth-child(2) div { color: #78716c; }

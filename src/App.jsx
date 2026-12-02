@@ -1564,8 +1564,15 @@ const handleEmailAuth = async (e) => {
         )}
 
         {tab === "account" && (
-            <section className="card" style={{ marginTop: "12px" }}>
-              <h3 style={{ margin: "0 0 8px 0" }}>Account</h3>
+            <section className={"card account-dashboard " + (isCreator ? "creator-dashboard" : "member-dashboard")} style={{ marginTop: "12px" }}>
+              <h3 style={{ margin: "0 0 8px 0" }}>{isCreator ? "✨ Creator Studio" : "👤 My Account"}</h3>
+              {isCreator && (
+                <div className="creator-dashboard-banner">
+                  <div className="creator-dashboard-icon">♪</div>
+                  <div><strong>Welcome to Creator Studio</strong><div>Manage your profile, posts and live music</div></div>
+                  <span className="creator-dashboard-badge">CREATOR</span>
+                </div>
+              )}
               <div className="website-settings">
                 <h3>🎨 Theme</h3>
                 <p>Choose your preferred appearance</p>
@@ -1585,9 +1592,9 @@ const handleEmailAuth = async (e) => {
                   </div>
 
 
-                  <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "rgba(148,163,184,0.08)" }}>
+                  <div className="account-profile-card" style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "rgba(148,163,184,0.08)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      <div style={{ width: 56, height: 56, borderRadius: "50%", display: "grid", placeItems: "center", background: "#334155", color: "#fff", fontSize: 23, fontWeight: 700 }}>{(displayName || "S").charAt(0).toUpperCase()}</div>
+                      {(authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || authUser.user_metadata?.photo_url) ? <img src={authUser.user_metadata.avatar_url || authUser.user_metadata.picture || authUser.user_metadata.photo_url} alt="Profile" referrerPolicy="no-referrer" style={{ width: 60, height: 60, borderRadius: "50%", objectFit: "cover", border: "2px solid #10b981" }} /> : <div style={{ width: 60, height: 60, borderRadius: "50%", display: "grid", placeItems: "center", background: isCreator ? "#78350f" : "#334155", color: "#fff", fontSize: 23, fontWeight: 700, border: isCreator ? "2px solid #fbbf24" : "2px solid #10b981" }}>{(displayName || "S").charAt(0).toUpperCase()}</div>}
                       <div><strong>{renderVal(displayName)}</strong><div className="meta">{renderVal(authUser.email || "Member")}</div></div>
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-around", textAlign: "center", margin: "16px 0" }}>
