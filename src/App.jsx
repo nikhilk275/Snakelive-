@@ -648,8 +648,16 @@ useEffect(() => {
         loc: post.created_at ? new Date(post.created_at).toLocaleString() : "",
         cap: post.content,
         media_url: post.media_url || "",
-        media_type: post.media_type || "",
-        avatar_url: post.avatar_url || "",
+        media_type: (() => {
+          const type = String(post.media_type || "").toLowerCase();
+          if (type === "video" || type.startsWith("video/")) return "video";
+          if (type === "image" || type.startsWith("image/")) return "image";
+          if (!post.media_url) return "";
+          return /\\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(post.media_url) ? "video" : "image";
+        })(),
+        avatar_url: post.avatar_url || (post.user_id === authUser.id
+          ? (authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || authUser.user_metadata?.photo_url || "")
+          : ""),
         user_id: post.user_id,
         created_at: post.created_at,
         visibility: "public",
@@ -1179,7 +1187,7 @@ useEffect(() => {
   };
 
   const handleRemoveProfilePhoto = async () => {
-    const { data, error } = await supabase.auth.updateUser({ data: { avatar_url: null } });
+    const { data, error } = await supabase.auth.updateUser({ data: { avatar_url: null, picture: null, photo_url: null } });
     if (error) { setStatusMsg("Photo remove nahi hui: " + error.message); return; }
     if (data?.user) setAuthUser(data.user);
     setStatusMsg("Profile photo remove ho gayi.");
@@ -1743,16 +1751,22 @@ const handleEmailAuth = async (e) => {
                       ) : (
                         <div style={{ width: 72, height: 72, borderRadius: "50%", display: "grid", placeItems: "center", background: isCreator ? "#78350f" : "#334155", color: "#fff", fontSize: 23, fontWeight: 700, border: isCreator ? "2px solid #fbbf24" : "2px solid #10b981" }}>{(displayName || "S").charAt(0).toUpperCase()}</div>
                       )}
-                      <label title="Change profile photo" aria-label="Change profile photo" style={{ position: "absolute", right: -2, bottom: -2, width: 27, height: 27, borderRadius: "50%", background: "#10b981", border: "2px solid #0f172a", display: "grid", placeItems: "center", cursor: "pointer", fontSize: 14 }}>
-                        📷
-                        <input type="file" accept="image/*" onChange={handleProfilePhoto} disabled={profilePhotoUploading} style={{ display: "none" }} />
-                      </label>
+                      <details style={{ position: "absolute", right: -2, bottom: -2, zIndex: 20 }}>
+                        <summary title="Profile photo options" aria-label="Profile photo options" style={{ width: 29, height: 29, borderRadius: "50%", background: "#10b981", border: "2px solid #0f172a", display: "grid", placeItems: "center", cursor: "pointer", fontSize: 14, listStyle: "none" }}>📷</summary>
+                        <div style={{ position: "absolute", right: 0, bottom: 35, width: 155, padding: 7, borderRadius: 10, background: "#0f172a", border: "1px solid rgba(148,163,184,0.35)", boxShadow: "0 8px 24px rgba(0,0,0,0.4)", display: "flex", flexDirection: "column", gap: 5 }}>
+                          <label style={{ padding: "9px 10px", borderRadius: 7, cursor: profilePhotoUploading ? "wait" : "pointer", background: "rgba(16,185,129,0.13)", color: "#6ee7b7", fontSize: 13, fontWeight: 600, opacity: profilePhotoUploading ? 0.6 : 1 }}>
+                            {profilePhotoUploading ? "Uploading..." : "📤 Upload Photo"}
+                            <input type="file" accept="image/*" onChange={handleProfilePhoto} disabled={profilePhotoUploading} style={{ display: "none" }} />
+                          </label>
+                          {(authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || authUser.user_metadata?.photo_url) && (
+                            <button type="button" onClick={(e) => { handleRemoveProfilePhoto(); e.currentTarget.closest("details")?.removeAttribute("open"); }} style={{ padding: "9px 10px", border: 0, borderRadius: 7, cursor: "pointer", textAlign: "left", background: "rgba(239,68,68,0.12)", color: "#fca5a5", fontSize: 13 }}>🗑️ Remove Photo</button>
+                          )}
+                        </div>
+                      </details>
                     </div>
                       <div><strong>{renderVal(displayName)}</strong><div className="meta">{renderVal(authUser.email || "Member")}</div></div>
                     </div>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
-                      {(authUser.user_metadata?.avatar_url) && <button className="btn" type="button" onClick={handleRemoveProfilePhoto}>Remove Photo</button>}
-                    </div>
+                    
                     <div style={{ display: "flex", justifyContent: "space-around", textAlign: "center", margin: "16px 0" }}>
                       <div><strong>{posts.filter(p => p.user_id === authUser.id).length}</strong><div className="meta">Posts</div></div>
                       <button type="button" onClick={() => setShowFollowersList(v => !v)} aria-expanded={showFollowersList} style={{ border: 0, background: "transparent", color: "inherit", cursor: "pointer", textAlign: "center", padding: 4 }}>
