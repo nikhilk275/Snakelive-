@@ -603,6 +603,12 @@ useEffect(() => {
   const [socialSaved, setSocialSaved] = useState([]);
   const [commentOpenPost, setCommentOpenPost] = useState(null);
   const [commentDraft, setCommentDraft] = useState("");
+
+  useEffect(() => {
+    const handleCommentBack = () => setCommentOpenPost(null);
+    window.addEventListener("popstate", handleCommentBack);
+    return () => window.removeEventListener("popstate", handleCommentBack);
+  }, []);
   const [shareCounts, setShareCounts] = useState({});
 
 
@@ -1667,7 +1673,20 @@ const handleEmailAuth = async (e) => {
                   <button type="button" className={socialLikes.some(x => String(x.post_id) === String(p.id) && x.user_id === authUser?.id) ? "sl-social-active" : ""} onClick={() => togglePostLike(p)} disabled={!authUser || String(p.id).startsWith("init-") || String(p.id).startsWith("local-")}>
                     <Heart size={18} strokeWidth={1.8} fill={socialLikes.some(x => String(x.post_id) === String(p.id) && x.user_id === authUser?.id) ? "currentColor" : "none"} /> <span>{socialLikes.filter(x => String(x.post_id) === String(p.id)).length}</span>
                   </button>
-                  <button type="button" onClick={() => setCommentOpenPost(commentOpenPost === p.id ? null : p.id)}>
+                  <button type="button" onClick={() => {
+                    if (commentOpenPost === p.id) {
+                      setCommentOpenPost(null);
+                      if (window.history.state?.snakeLiveComments) window.history.back();
+                    } else {
+                      if (commentOpenPost === null) {
+                        window.history.pushState(
+                          { ...(window.history.state || {}), snakeLiveComments: true },
+                          ""
+                        );
+                      }
+                      setCommentOpenPost(p.id);
+                    }
+                  }}>
                     <MessageCircle size={18} strokeWidth={1.8} /> <span>{socialComments.filter(x => String(x.post_id) === String(p.id)).length}</span>
                   </button>
                   <button type="button" onClick={() => sharePost(p)}>
