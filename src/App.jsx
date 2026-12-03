@@ -731,7 +731,7 @@ useEffect(() => {
     if (!authUser) { setStatusMsg("Comment karne ke liye login karein."); return; }
     if (!message || !post?.id || String(post.id).startsWith("init-") || String(post.id).startsWith("local-")) return;
     const { data, error } = await supabase.from("post_comments").insert([{
-      post_id: post.id, user_id: authUser.id, display_name: displayName, avatar_url: authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || authUser.user_metadata?.photo_url || null,
+      post_id: post.id, user_id: authUser.id, display_name: displayName,
        comment_text: message
     }]).select("id,post_id,user_id,display_name,comment_text,created_at").single();
     if (error) { setStatusMsg("Comment save nahi hua: " + error.message); return; }
@@ -1185,7 +1185,19 @@ useEffect(() => {
       const { data, error } = await supabase.auth.updateUser({ data: { avatar_url: url } });
       if (error) throw error;
       if (data?.user) setAuthUser(data.user);
-      setStatusMsg("Profile photo update ho gayi.");
+
+      const { error: postsAvatarError } = await supabase
+        .from("posts")
+        .update({ avatar_url: url })
+        .eq("user_id", authUser.id);
+
+      if (postsAvatarError) {
+        console.error("Posts avatar update error:", postsAvatarError.message);
+        setStatusMsg("Profile photo update ho gayi, lekin purani posts update nahi hui: " + postsAvatarError.message);
+        return;
+      }
+
+      setStatusMsg("Profile photo aur purani posts dono update ho gayi.");
     } catch (err) {
       setStatusMsg("Photo upload nahi hui: " + (err?.message || "Dobara try karein."));
     } finally { setProfilePhotoUploading(false); }
