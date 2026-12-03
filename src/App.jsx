@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Heart, MessageCircle, Share2, Bookmark } from 'lucide-react';
 import { supabase } from "./supabaseClient";
 import "./index.css";
 
@@ -572,6 +573,8 @@ useEffect(() => {
     setIsPlaying(true);
   };
   const [tab, setTab] = useState("home");
+  const [feedSearch, setFeedSearch] = useState("");
+  const feedTouchStart = useRef(null);
   const [posts, setPosts] = useState(INITIAL_POSTS);
   const [text, setText] = useState("");
   const [posting, setPosting] = useState(false);
@@ -586,6 +589,9 @@ useEffect(() => {
 
   const [user, setUser] = useState(null);
   const [following, setFollowing] = React.useState([]);
+  const [showFollowingList, setShowFollowingList] = useState(false);
+  const [followers, setFollowers] = useState([]);
+  const [showFollowersList, setShowFollowersList] = useState(false);
   const [profilePhotoUploading, setProfilePhotoUploading] = useState(false);
   const [socialLikes, setSocialLikes] = useState([]);
   const [socialComments, setSocialComments] = useState([]);
@@ -1008,6 +1014,7 @@ useEffect(() => {
           content: cleanText,
           user_id: authUser.id,
           display_name: displayName,
+          avatar_url: authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || authUser.user_metadata?.photo_url || null,
           media_url: mediaUrl || null,
           media_type: mediaType || null,
         }])
@@ -1133,11 +1140,16 @@ useEffect(() => {
     let active = true;
     if (!authUser?.id) { setFollowing([]); return () => { active = false; }; }
     const loadFollowing = async () => {
-      const { data, error } = await supabase.from("user_follows")
-        .select("following_id")
-        .eq("follower_id", authUser.id);
-      if (active && !error) setFollowing(Array.isArray(data) ? data : []);
-      if (error) console.error("Following load error:", error.message);
+      const [followingRes, followersRes] = await Promise.all([
+        supabase.from("user_follows").select("following_id").eq("follower_id", authUser.id),
+        supabase.from("user_follows").select("follower_id").eq("following_id", authUser.id)
+      ]);
+
+      if (active && !followingRes.error) setFollowing(followingRes.data || []);
+      if (active && !followersRes.error) setFollowers(followersRes.data || []);
+
+      if (followingRes.error) console.error("Following load error:", followingRes.error.message);
+      if (followersRes.error) console.error("Followers load error:", followersRes.error.message);
     };
     loadFollowing();
     return () => { active = false; };
@@ -1254,8 +1266,50 @@ const handleEmailAuth = async (e) => {
   setAuthLoading(false);
 };
 
+
+  const feedTabs = ["home", "live", "notices", "groups", "account"];
+  const handleFeedTouchStart = (e) => {
+    const target = e.target;
+    if (!target || !target.closest ||
+        target.closest("input, textarea, button, a, label, video, audio, select, [contenteditable='true']")) {
+      feedTouchStart.current = null;
+      return;
+    }
+    let node = target;
+    while (node && node !== e.currentTarget) {
+      if (node instanceof HTMLElement && node.scrollWidth > node.clientWidth + 8) {
+        const overflowX = window.getComputedStyle(node).overflowX;
+        if (overflowX === "auto" || overflowX === "scroll") {
+          feedTouchStart.current = null;
+          return;
+        }
+      }
+      node = node.parentElement;
+    }
+    const touch = e.touches?.[0];
+    if (touch) feedTouchStart.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleFeedTouchEnd = (e) => {
+    const start = feedTouchStart.current;
+    feedTouchStart.current = null;
+    const touch = e.changedTouches?.[0];
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 25 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
+    const current = feedTabs.indexOf(tab);
+    const next = dx < 0 ? current + 1 : current - 1;
+    if (next >= 0 && next < feedTabs.length) setTab(feedTabs[next]);
+  };
+
   return (
-    <div>
+    <div
+      style={{ touchAction: "pan-y" }}
+      onTouchStartCapture={handleFeedTouchStart}
+      onTouchEndCapture={handleFeedTouchEnd}
+      onTouchCancel={() => { feedTouchStart.current = null; }}
+    >
         {showWelcome && (
           <div style={{ position: "fixed", inset: 0, zIndex: 9998, background: "rgba(2,6,23,0.8)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
             <div style={{ background: "#0f172a", border: "1px solid rgba(148,163,184,0.3)", borderRadius: 14, padding: 20, maxWidth: 360, width: "100%" }}>
@@ -1279,9 +1333,33 @@ const handleEmailAuth = async (e) => {
           <div className="space-y-1">
             <h1 className="text-2xl font-bold text-white tracking-tight">Your feed</h1>
             <p className="text-xs text-slate-400">A little inspiration. A lot of connection.</p>
+            <div className="sl-feed-search">
+              <span aria-hidden="true">⌕</span>
+              <input
+                type="search"
+                value={feedSearch}
+                onChange={e => setFeedSearch(e.target.value)}
+                placeholder="Search posts, people or places..."
+                aria-label="Search posts by username, caption or location"
+              />
+              {feedSearch && <button type="button" onClick={() => setFeedSearch("")} aria-label="Clear search">×</button>}
+            </div>
           </div>
 
-          <section style={{ background: "#121824", border: "1px solid rgba(148,163,184,.14)", borderRadius: 16, padding: 12, marginBottom: 14 }}>
+                      {feedSearch.trim() && !posts.some((p) => {
+              const vis = p.visibility || "public";
+              const visible = vis !== "personal" || Boolean(user && p.user_id && p.user_id === user.id);
+              const q = feedSearch.trim().toLowerCase();
+              return visible && [p.user, p.loc, p.cap, p.content].some(value =>
+                String(value || "").toLowerCase().includes(q)
+              );
+            }) && (
+              <div className="sl-empty-search" role="status">
+                No results found for “{feedSearch.trim()}”. Try another search.
+              </div>
+            )}
+
+            <section style={{ background: "#121824", border: "1px solid rgba(148,163,184,.14)", borderRadius: 16, padding: 12, marginBottom: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, overflowX: "auto" }}>
               <label style={{ flex: "0 0 76px", textAlign: "center", cursor: "pointer", color: "#5eead4", fontSize: 12 }}>
                 <span style={{ width: 54, height: 54, margin: "0 auto 6px", borderRadius: "50%", border: "2px dashed #2dd4bf", display: "grid", placeItems: "center", fontSize: 28 }}>+</span>
@@ -1479,13 +1557,15 @@ const handleEmailAuth = async (e) => {
               </div>
             )}
 
-            {posts
-            .filter((p) => {
+{posts.filter((p) => {
               const vis = p.visibility || "public";
-              if (vis === "personal") {
-                return Boolean(user && p.user_id && p.user_id === user.id);
-              }
-              return true;
+              const visible = vis !== "personal" || Boolean(user && p.user_id && p.user_id === user.id);
+              if (!visible) return false;
+              const q = feedSearch.trim().toLowerCase();
+              if (!q) return true;
+              return [p.user, p.loc, p.cap, p.content].some(value =>
+                String(value || "").toLowerCase().includes(q)
+              );
             })
             .map((p) => (
               <div className="card" key={p.id}>
@@ -1560,16 +1640,16 @@ const handleEmailAuth = async (e) => {
                 )}
                 <div className="sl-social-row">
                   <button type="button" className={socialLikes.some(x => String(x.post_id) === String(p.id) && x.user_id === authUser?.id) ? "sl-social-active" : ""} onClick={() => togglePostLike(p)} disabled={!authUser || String(p.id).startsWith("init-") || String(p.id).startsWith("local-")}>
-                    ❤️ <span>{socialLikes.filter(x => String(x.post_id) === String(p.id)).length}</span>
+                    <Heart size={18} strokeWidth={1.8} fill={socialLikes.some(x => String(x.post_id) === String(p.id) && x.user_id === authUser?.id) ? "currentColor" : "none"} /> <span>{socialLikes.filter(x => String(x.post_id) === String(p.id)).length}</span>
                   </button>
                   <button type="button" onClick={() => setCommentOpenPost(commentOpenPost === p.id ? null : p.id)}>
-                    💬 <span>{socialComments.filter(x => String(x.post_id) === String(p.id)).length}</span>
+                    <MessageCircle size={18} strokeWidth={1.8} /> <span>{socialComments.filter(x => String(x.post_id) === String(p.id)).length}</span>
                   </button>
                   <button type="button" onClick={() => sharePost(p)}>
-                    🔗 <span>{shareCounts[p.id] || 0}</span>
+                    <Share2 size={18} strokeWidth={1.8} /> <span>{shareCounts[p.id] || 0}</span>
                   </button>
                   <button type="button" className={socialSaved.some(x => String(x.post_id) === String(p.id)) ? "sl-social-active" : ""} onClick={() => togglePostSave(p)} disabled={!authUser || String(p.id).startsWith("init-") || String(p.id).startsWith("local-")}>
-                    🔖 <span>{socialSaved.some(x => String(x.post_id) === String(p.id)) ? 1 : 0}</span>
+                    <Bookmark size={18} strokeWidth={1.8} fill={socialSaved.some(x => String(x.post_id) === String(p.id)) ? "currentColor" : "none"} /> <span>{socialSaved.some(x => String(x.post_id) === String(p.id)) ? 1 : 0}</span>
                   </button>
                 </div>
                 {commentOpenPost === p.id && (
@@ -1646,7 +1726,7 @@ const handleEmailAuth = async (e) => {
               </div>
               {authUser ? (
                 <div>
-                  <div style={{ marginTop: 8, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                  <div style={{ marginTop: 18, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                     <div>
                       <strong style={{ display: "block" }}>Hello, {renderVal(displayName)}!</strong>
                       <div className="meta">{renderVal(authUser.email || authUser.user_metadata?.email || "Google User")}</div>
@@ -1655,7 +1735,7 @@ const handleEmailAuth = async (e) => {
                   </div>
 
 
-                  <div className="account-profile-card" style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "rgba(148,163,184,0.08)" }}>
+                  <div className="account-profile-card" style={{ marginTop: 22, padding: 14, borderRadius: 12, background: "rgba(148,163,184,0.08)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                     <div style={{ position: "relative", width: 72, height: 72, flexShrink: 0 }}>
                       {(authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || authUser.user_metadata?.photo_url) ? (
@@ -1675,9 +1755,57 @@ const handleEmailAuth = async (e) => {
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-around", textAlign: "center", margin: "16px 0" }}>
                       <div><strong>{posts.filter(p => p.user_id === authUser.id).length}</strong><div className="meta">Posts</div></div>
-                      <div><strong>—</strong><div className="meta">Followers</div></div>
-                      <div><strong>{following.length}</strong><div className="meta">Following</div></div>
+                      <button type="button" onClick={() => setShowFollowersList(v => !v)} aria-expanded={showFollowersList} style={{ border: 0, background: "transparent", color: "inherit", cursor: "pointer", textAlign: "center", padding: 4 }}>
+                      <strong>{followers.length}</strong><div className="meta">Followers</div>
+                    </button>
+                      <button type="button" onClick={() => setShowFollowingList(v => !v)} aria-expanded={showFollowingList} style={{ border: 0, background: "transparent", color: "inherit", cursor: "pointer", textAlign: "center", padding: 4 }}>
+                      <strong>{following.length}</strong><div className="meta">Following</div>
+                    </button>
                     </div>
+                    {showFollowersList && (
+                      <div style={{ marginTop: 12, padding: 12, borderRadius: 10, background: "rgba(148,163,184,0.08)" }}>
+                        <strong style={{ display: "block", marginBottom: 10 }}>Your Followers</strong>
+                        {followers.length === 0 ? (
+                          <p className="meta">Abhi aapko kisi ne follow nahi kiya.</p>
+                        ) : followers.map(item => {
+                          const followerId = item.follower_id;
+                          const followerPost = posts.find(post => post.user_id === followerId);
+                          const followerName = followerPost?.user || "SnakeLive Member";
+                          const alreadyFollowing = following.some(person => person.following_id === followerId);
+                          return (
+                            <div key={followerId} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderTop: "1px solid rgba(148,163,184,0.15)" }}>
+                              {followerPost?.avatar_url
+                                ? <img src={followerPost.avatar_url} alt="" style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }} />
+                                : <div style={{ width: 36, height: 36, borderRadius: "50%", display: "grid", placeItems: "center", background: "#334155", color: "white" }}>{followerName.charAt(0).toUpperCase()}</div>}
+                              <span style={{ flex: 1, minWidth: 0 }}>{renderVal(followerName)}</span>
+                              <button type="button" className="sl-post-follow" onClick={() => toggleFollow({ user_id: followerId })}>
+                                {alreadyFollowing ? "Following" : "Follow Back"}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {showFollowingList && (
+                      <div style={{ marginTop: 12, padding: 12, borderRadius: 10, background: "rgba(148,163,184,0.08)" }}>
+                        <strong style={{ display: "block", marginBottom: 10 }}>People you follow</strong>
+                        {following.length === 0 ? (
+                          <p className="meta">Aap abhi kisi ko follow nahi kar rahe.</p>
+                        ) : following.map(item => {
+                          const followedPost = posts.find(post => post.user_id === item.following_id);
+                          const followedName = followedPost?.user || "SnakeLive Member";
+                          return (
+                            <div key={item.following_id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderTop: "1px solid rgba(148,163,184,0.15)" }}>
+                              {followedPost?.avatar_url
+                                ? <img src={followedPost.avatar_url} alt="" style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }} />
+                                : <div style={{ width: 36, height: 36, borderRadius: "50%", display: "grid", placeItems: "center", background: "#334155", color: "white" }}>{followedName.charAt(0).toUpperCase()}</div>}
+                              <span style={{ flex: 1, minWidth: 0 }}>{renderVal(followedName)}</span>
+                              <button type="button" className="sl-post-follow" onClick={() => toggleFollow({ user_id: item.following_id })}>Following</button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                     <button className="btn" type="button" onClick={() => { setEditProfileName(displayName || ""); setEditingProfile(v => !v); }}>{editingProfile ? "Cancel" : "✏️ Edit Profile"}</button>
                     {editingProfile && <div style={{ display: "flex", gap: 8, marginTop: 10 }}><input value={editProfileName} onChange={e => setEditProfileName(e.target.value)} placeholder="Display name" style={{ minWidth: 0, flex: 1, padding: 10, borderRadius: 8 }} /><button className="btn" type="button" onClick={handleSaveProfile}>Save</button></div>}
                     <button className="btn" type="button" onClick={() => setShowMyPosts(v => !v)} style={{ marginTop: 10, width: "100%" }}>{showMyPosts ? "Hide Your Posts" : "📝 Your Posts"}</button>
@@ -1687,7 +1815,7 @@ const handleEmailAuth = async (e) => {
                   {isCreator && (
                   <div
                     style={{
-                      marginTop: "14px",
+                      marginTop: "22px",
                       padding: "12px",
                       borderRadius: "10px",
                       border: "1px solid rgba(148, 163, 184, 0.25)",
