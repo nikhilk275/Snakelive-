@@ -412,10 +412,15 @@ export default function App() {
     catch (_) { return "dark"; }
   });
 
+  const [customThemesOpen, setCustomThemesOpen] = React.useState(false);
+  const [pendingTheme, setPendingTheme] = React.useState("aurora");
+  const [previewTheme, setPreviewTheme] = React.useState("");
+  const activeTheme = previewTheme || siteTheme;
+
   React.useEffect(() => {
-    document.body.dataset.theme = siteTheme;
+    document.body.dataset.theme = activeTheme;
     try { localStorage.setItem("snakelive_theme_preference", siteTheme); } catch (_) {}
-  }, [siteTheme]);
+  }, [activeTheme, siteTheme]);
 
   const [authUser, setAuthUser] = useState(null);
   useEffect(() => {
@@ -1729,10 +1734,61 @@ const handleEmailAuth = async (e) => {
                 <h3>🎨 Theme</h3>
                 <p>Choose your preferred appearance</p>
                 <div className="theme-options">
-                  <button type="button" onClick={() => setSiteTheme("dark")} aria-pressed={siteTheme === "dark"} className={"theme-choice " + (siteTheme === "dark" ? "selected" : "")}>🌙 Dark Mode</button>
-                  <button type="button" onClick={() => setSiteTheme("light")} aria-pressed={siteTheme === "light"} className={"theme-choice " + (siteTheme === "light" ? "selected" : "")}>☀️ Normal Mode</button>
+                  <button type="button" onClick={() => { setPreviewTheme(""); setSiteTheme("dark"); }} aria-pressed={siteTheme === "dark"} className={"theme-choice " + (siteTheme === "dark" ? "selected" : "")}>🌙 Dark Mode</button>
+                  <button type="button" onClick={() => { setPreviewTheme(""); setSiteTheme("light"); }} aria-pressed={siteTheme === "light"} className={"theme-choice " + (siteTheme === "light" ? "selected" : "")}>☀️ Normal Mode</button>
+                  <button type="button" onClick={() => {
+                    setPendingTheme(["dark", "light"].includes(siteTheme) ? "aurora" : siteTheme);
+                    setPreviewTheme("");
+                    setCustomThemesOpen(true);
+                  }} aria-expanded={customThemesOpen} className={"theme-choice custom-theme-trigger " + (!["dark", "light"].includes(siteTheme) ? "selected" : "")}>✨ Custom Theme</button>
                 </div>
               </div>
+
+              {customThemesOpen && (
+                <div className="custom-theme-overlay" onClick={() => { setCustomThemesOpen(false); setPreviewTheme(""); }}>
+                  <div className="custom-theme-modal" role="dialog" aria-modal="true" aria-label="Choose custom theme" onClick={e => e.stopPropagation()}>
+                    <div className="custom-theme-heading">
+                      <div>
+                        <h2>⭐ Custom Themes</h2>
+                        <p>Choose your favourite SnakeLive appearance</p>
+                      </div>
+                      <button type="button" className="custom-theme-close" onClick={() => { setCustomThemesOpen(false); setPreviewTheme(""); }}>✕</button>
+                    </div>
+
+                    <div className="custom-theme-grid">
+                      {[
+                        {id:"ocean",name:"Ocean Dream",icon:"🌊",image:"https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=600"},
+                        {id:"cyber",name:"Cyber Black",icon:"⚫",image:"/cyberpunk-city.gif"},
+                        {id:"aurora",name:"Aurora",icon:"🌌",image:"https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=600"},
+                        {id:"purple",name:"Purple Neon",icon:"💜",image:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=600"},
+                        {id:"blue",name:"Blue Glow",icon:"💙",image:"https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=600"},
+                        {id:"green",name:"Green Matrix",icon:"💚",image:"https://images.unsplash.com/photo-1518770660439-4636190af475?w=600"},
+                        {id:"sunset",name:"Sunset Glow",icon:"🌅",image:"https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=600"},
+                        {id:"rose",name:"Rose Pink",icon:"💗",image:"https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=600"}
+                      ].map(theme => (
+                        <button type="button" key={theme.id}
+                          className={"custom-theme-card theme-preview-" + theme.id + (pendingTheme === theme.id ? " selected" : "")}
+                          onClick={() => { setPendingTheme(theme.id); setPreviewTheme(""); }}
+                          aria-pressed={pendingTheme === theme.id}>
+                          <span className="theme-preview-art" style={{backgroundImage: `linear-gradient(180deg, rgba(2,6,23,.08), rgba(2,6,23,.38)), url("${theme.image}")`}}><span>{theme.icon}</span></span>
+                          {["ocean","cyber","aurora"].includes(theme.id) && <span className="theme-best-badge">★ BEST</span>}
+                          <span className="custom-theme-name">{theme.icon} {theme.name}</span>
+                          {pendingTheme === theme.id && <span className="custom-theme-check">✓</span>}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="custom-theme-actions">
+                      <button type="button" className="custom-theme-preview-btn" onClick={() => setPreviewTheme(pendingTheme)}>◉ Preview Theme</button>
+                      <button type="button" className="custom-theme-apply-btn" onClick={() => {
+                        setSiteTheme(pendingTheme);
+                        setPreviewTheme("");
+                        setCustomThemesOpen(false);
+                      }}>✓ Apply Theme</button>
+                    </div>
+                  </div>
+                </div>
+              )}
               </section>
               <section className="card account-user-dashboard">
               {authUser ? (

@@ -506,3 +506,407 @@ body[data-theme="light"] .sl-empty-search {
     padding: 11px;
   }
 }
+
+/* SnakeLive Custom Theme Gallery */
+.custom-theme-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(2, 6, 23, .82);
+  backdrop-filter: blur(10px);
+}
+
+.custom-theme-modal {
+  width: 100%;
+  max-width: 540px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 18px;
+  border: 1px solid #8b5cf6;
+  border-radius: 20px;
+  background: #101326;
+  color: #f8fafc;
+  box-shadow: 0 0 35px #8b5cf655;
+}
+
+.custom-theme-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.custom-theme-heading h2 {
+  margin: 0 0 6px;
+  font-size: 21px;
+}
+
+.custom-theme-heading p {
+  margin: 0;
+  font-size: 12px;
+  color: #a5b4fc;
+}
+
+.custom-theme-close {
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 11px;
+  color: white;
+  background: #334155;
+  cursor: pointer;
+}
+
+.custom-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.custom-theme-card {
+  position: relative;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #475569;
+  border-radius: 13px;
+  color: white;
+  background: #1e293b;
+  cursor: pointer;
+  text-align: left;
+}
+
+.custom-theme-card.selected {
+  border: 2px solid #a78bfa;
+  box-shadow: 0 0 15px #8b5cf677;
+}
+
+.theme-preview-art {
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  font-size: 32px;
+  color: white;
+}
+
+.theme-preview-art span {
+  filter: drop-shadow(0 0 8px currentColor);
+}
+
+.theme-preview-purple .theme-preview-art {
+  background: linear-gradient(135deg,#160b35,#9333ea,#ec4899);
+}
+.theme-preview-blue .theme-preview-art {
+  background: linear-gradient(135deg,#071b46,#0875db,#38bdf8);
+}
+.theme-preview-green .theme-preview-art {
+  background: linear-gradient(135deg,#052e16,#15803d,#4ade80);
+}
+.theme-preview-sunset .theme-preview-art {
+  background: linear-gradient(135deg,#431407,#ea580c,#fb7185);
+}
+.theme-preview-ocean .theme-preview-art {
+  background: linear-gradient(135deg,#082f49,#0891b2,#67e8f9);
+}
+.theme-preview-rose .theme-preview-art {
+  background: linear-gradient(135deg,#500724,#db2777,#f9a8d4);
+}
+.theme-preview-cyber .theme-preview-art {
+  background: linear-gradient(135deg,#000,#27272a,#71717a);
+}
+.theme-preview-aurora .theme-preview-art {
+  background:
+    radial-gradient(ellipse at 20% 20%,#22d3ee,transparent 45%),
+    radial-gradient(ellipse at 80% 80%,#8b5cf6,transparent 50%),
+    linear-gradient(135deg,#020617,#123b55,#172554);
+}
+
+
+.theme-best-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 4px 8px;
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 20px;
+  color: #fff;
+  background: linear-gradient(110deg,#7c3aed,#0891b2);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .5px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.35);
+}
+
+.custom-theme-name {
+  display: block;
+  padding: 9px 2px 3px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.custom-theme-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #8b5cf6;
+  color: white;
+}
+
+.custom-theme-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.custom-theme-actions button {
+  flex: 1;
+  padding: 12px 8px;
+  border: 0;
+  border-radius: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.custom-theme-preview-btn {
+  color: #ddd6fe;
+  background: #312e81;
+}
+
+.custom-theme-apply-btn {
+  color: white;
+  background: linear-gradient(110deg,#7c3aed,#2563eb);
+  box-shadow: 0 0 15px #7c3aed55;
+}
+
+.custom-theme-trigger {
+  border-color: #a78bfa;
+  background: linear-gradient(120deg,#312e81,#581c87);
+}
+
+/* Custom theme color palettes */
+body[data-theme="purple"] { --theme-bg:#10091f; --theme-card:#211337; --theme-accent:#c084fc; --theme-border:#9333ea; --theme-text:#f5eaff; }
+body[data-theme="blue"] { --theme-bg:#061326; --theme-card:#102746; --theme-accent:#38bdf8; --theme-border:#2563eb; --theme-text:#e0f2fe; }
+body[data-theme="green"] { --theme-bg:#04160d; --theme-card:#102b1c; --theme-accent:#4ade80; --theme-border:#16a34a; --theme-text:#dcfce7; }
+body[data-theme="sunset"] { --theme-bg:#26100d; --theme-card:#3b1c25; --theme-accent:#fb923c; --theme-border:#ea580c; --theme-text:#fff1e6; }
+body[data-theme="ocean"] { --theme-bg:#061b27; --theme-card:#103342; --theme-accent:#67e8f9; --theme-border:#0891b2; --theme-text:#ecfeff; }
+body[data-theme="rose"] { --theme-bg:#240b1c; --theme-card:#40132f; --theme-accent:#f9a8d4; --theme-border:#db2777; --theme-text:#fdf2f8; }
+body[data-theme="cyber"] { --theme-bg:#09090b; --theme-card:#18181b; --theme-accent:#d4d4d8; --theme-border:#71717a; --theme-text:#fafafa; }
+body[data-theme="aurora"] { --theme-bg:#020b1b; --theme-card:rgba(12,35,65,.82); --theme-accent:#67e8f9; --theme-border:#22d3ee; --theme-text:#e0f2fe; }
+
+/* Apply selected theme to the website */
+body[data-theme="purple"],
+body[data-theme="blue"],
+body[data-theme="green"],
+body[data-theme="sunset"],
+body[data-theme="ocean"],
+body[data-theme="rose"],
+body[data-theme="cyber"],
+body[data-theme="aurora"] {
+  background-color: var(--theme-bg) !important;
+  color: var(--theme-text) !important;
+}
+
+body[data-theme="purple"] .topbar,
+body[data-theme="purple"] .nav,
+body[data-theme="blue"] .topbar,
+body[data-theme="blue"] .nav,
+body[data-theme="green"] .topbar,
+body[data-theme="green"] .nav,
+body[data-theme="sunset"] .topbar,
+body[data-theme="sunset"] .nav,
+body[data-theme="ocean"] .topbar,
+body[data-theme="ocean"] .nav,
+body[data-theme="rose"] .topbar,
+body[data-theme="rose"] .nav,
+body[data-theme="cyber"] .topbar,
+body[data-theme="cyber"] .nav,
+body[data-theme="aurora"] .topbar,
+body[data-theme="aurora"] .nav {
+  background: var(--theme-card) !important;
+  border-color: var(--theme-border) !important;
+}
+
+body[data-theme="purple"] .card,
+body[data-theme="blue"] .card,
+body[data-theme="green"] .card,
+body[data-theme="sunset"] .card,
+body[data-theme="ocean"] .card,
+body[data-theme="rose"] .card,
+body[data-theme="cyber"] .card,
+body[data-theme="aurora"] .card {
+  background: var(--theme-card) !important;
+  color: var(--theme-text) !important;
+  border-color: var(--theme-border) !important;
+}
+
+body[data-theme="purple"] .nav button.active,
+body[data-theme="blue"] .nav button.active,
+body[data-theme="green"] .nav button.active,
+body[data-theme="sunset"] .nav button.active,
+body[data-theme="ocean"] .nav button.active,
+body[data-theme="rose"] .nav button.active,
+body[data-theme="cyber"] .nav button.active,
+body[data-theme="aurora"] .nav button.active {
+  color: var(--theme-accent) !important;
+}
+
+body[data-theme="purple"] .btn,
+body[data-theme="blue"] .btn,
+body[data-theme="green"] .btn,
+body[data-theme="sunset"] .btn,
+body[data-theme="ocean"] .btn,
+body[data-theme="rose"] .btn,
+body[data-theme="cyber"] .btn,
+body[data-theme="aurora"] .btn {
+  border-color: var(--theme-border);
+}
+
+body[data-theme="purple"] .meta,
+body[data-theme="blue"] .meta,
+body[data-theme="green"] .meta,
+body[data-theme="sunset"] .meta,
+body[data-theme="ocean"] .meta,
+body[data-theme="rose"] .meta,
+body[data-theme="cyber"] .meta,
+body[data-theme="aurora"] .meta {
+  color: var(--theme-accent) !important;
+}
+
+/* Aurora: unique northern-lights atmosphere */
+body[data-theme="aurora"] {
+  background-image:
+    radial-gradient(ellipse at 12% 10%,rgba(34,211,238,.22),transparent 42%),
+    radial-gradient(ellipse at 85% 25%,rgba(139,92,246,.23),transparent 45%),
+    radial-gradient(ellipse at 50% 100%,rgba(16,185,129,.16),transparent 50%) !important;
+  background-attachment: fixed;
+}
+
+body[data-theme="aurora"] .card {
+  backdrop-filter: blur(14px);
+  box-shadow: 0 0 20px rgba(34,211,238,.09);
+}
+
+body[data-theme="aurora"] .topbar,
+body[data-theme="aurora"] .nav {
+  box-shadow: 0 0 18px rgba(34,211,238,.12);
+}
+
+@media (max-width: 480px) {
+  .custom-theme-modal { padding: 13px; }
+  .custom-theme-grid { gap: 9px; }
+  .theme-preview-art { height: 65px; }
+  .custom-theme-actions { flex-direction: column; }
+}
+
+
+/* SnakeLive live motion theme backgrounds */
+body[data-theme="aurora"],
+body[data-theme="ocean"],
+body[data-theme="cyber"] {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  background-attachment: fixed !important;
+}
+
+body[data-theme="aurora"]::before,
+body[data-theme="ocean"]::before,
+body[data-theme="cyber"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  will-change: background-position, filter;
+}
+
+/* Aurora: slowly flowing northern lights */
+body[data-theme="aurora"]::before {
+  background-image:
+    radial-gradient(ellipse at 15% 35%, rgba(34,211,238,.30), transparent 48%),
+    radial-gradient(ellipse at 75% 25%, rgba(139,92,246,.28), transparent 48%),
+    radial-gradient(ellipse at 55% 80%, rgba(16,185,129,.24), transparent 48%),
+    linear-gradient(120deg, #020b1b, #071a32, #10123a, #042b35);
+  background-size: 180% 180%;
+  animation: snakeAuroraFlow 18s ease-in-out infinite alternate;
+}
+
+@keyframes snakeAuroraFlow {
+  0% { background-position: 0% 20%; filter: hue-rotate(0deg); }
+  50% { background-position: 100% 70%; filter: hue-rotate(18deg); }
+  100% { background-position: 20% 100%; filter: hue-rotate(-12deg); }
+}
+
+/* Ocean: moving underwater blue light */
+body[data-theme="ocean"]::before {
+  background-image:
+    radial-gradient(ellipse at 20% 15%, rgba(34,211,238,.25), transparent 45%),
+    radial-gradient(ellipse at 80% 65%, rgba(14,165,233,.30), transparent 48%),
+    repeating-linear-gradient(110deg, transparent 0 65px, rgba(103,232,249,.055) 70px 74px, transparent 80px 130px),
+    linear-gradient(160deg, #031827, #06445a, #06243e);
+  background-size: 180% 180%, 180% 180%, 220% 220%, cover;
+  animation: snakeOceanFlow 22s linear infinite;
+}
+
+@keyframes snakeOceanFlow {
+  0% { background-position: 0% 0%, 100% 100%, 0% 0%, center; }
+  50% { background-position: 100% 60%, 0% 30%, 100% 50%, center; }
+  100% { background-position: 0% 100%, 100% 0%, 0% 100%, center; }
+}
+
+/* Cyber Black: vivid animated neon cyberpunk lighting */
+body[data-theme="cyber"]::before {
+  background-color: #050510;
+  background-image:
+    linear-gradient(180deg, rgba(5,5,16,.03), rgba(5,5,16,.10) 55%, rgba(5,5,16,.58) 100%),
+    radial-gradient(ellipse at 15% 35%, rgba(168,85,247,.55), transparent 52%),
+    radial-gradient(ellipse at 85% 55%, rgba(34,211,238,.48), transparent 52%),
+    radial-gradient(ellipse at 50% 75%, rgba(255,20,147,.42), transparent 48%),
+    url("/cyberpunk-final.jpg");
+  background-size: 100% 100%, 260% 260%, 260% 260%, 260% 260%, cover;
+  background-position: center, 0% 50%, 100% 50%, 50% 100%, center;
+  background-repeat: no-repeat;
+  animation: snakeCyberLights 9s ease-in-out infinite alternate;
+}
+
+@keyframes snakeCyberLights {
+  0% {
+    background-position: center, 0% 50%, 100% 50%, 50% 100%, center;
+    filter: hue-rotate(0deg) brightness(1);
+  }
+  50% {
+    background-position: center, 100% 20%, 0% 80%, 100% 30%, center;
+    filter: hue-rotate(18deg) brightness(1.12);
+  }
+  100% {
+    background-position: center, 20% 100%, 80% 0%, 0% 50%, center;
+    filter: hue-rotate(-15deg) brightness(1.05);
+  }
+}
+
+/* Keep app content above the animated background */
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+/* Accessibility: respect reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  body[data-theme="aurora"]::before,
+  body[data-theme="ocean"]::before,
+  body[data-theme="cyber"]::before {
+    animation: none !important;
+  }
+}
+
