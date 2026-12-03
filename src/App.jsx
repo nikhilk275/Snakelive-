@@ -1715,7 +1715,8 @@ const handleEmailAuth = async (e) => {
         )}
 
         {tab === "account" && (
-            <section className={"card account-dashboard " + (isCreator ? "creator-dashboard" : "member-dashboard")} style={{ marginTop: "12px" }}>
+            <div className="account-page" style={{ marginTop: "12px" }}>
+          <section className={"card account-dashboard " + (isCreator ? "creator-dashboard" : "member-dashboard")}>
               <h3 style={{ margin: "0 0 8px 0" }}>{isCreator ? "✨ Creator Studio" : "👤 My Account"}</h3>
               {isCreator && (
                 <div className="creator-dashboard-banner">
@@ -1732,6 +1733,8 @@ const handleEmailAuth = async (e) => {
                   <button type="button" onClick={() => setSiteTheme("light")} aria-pressed={siteTheme === "light"} className={"theme-choice " + (siteTheme === "light" ? "selected" : "")}>☀️ Normal Mode</button>
                 </div>
               </div>
+              </section>
+              <section className="card account-user-dashboard">
               {authUser ? (
                 <div>
                   <div style={{ marginTop: 18, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -1828,6 +1831,7 @@ const handleEmailAuth = async (e) => {
 
                   {isCreator && (
                   <div
+                    className="creator-song-card"
                     style={{
                       marginTop: "22px",
                       padding: "12px",
@@ -1929,6 +1933,8 @@ const handleEmailAuth = async (e) => {
                 </div>
               )}
             
+              </section>
+              <section className="card account-settings-dashboard">
               <div style={{ marginTop: 14, border: "1px solid rgba(148,163,184,0.25)", borderRadius: 12, overflow: "hidden" }}>
                 <button type="button" onClick={() => setShowWebsiteSettings(v => !v)} aria-expanded={showWebsiteSettings} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 14, textAlign: "left", background: "transparent", color: "inherit", border: "none", cursor: "pointer" }}>
                   <span><strong style={{ display: "block", fontSize: 16 }}>⚙️ Settings</strong><span className="meta" style={{ display: "block", marginTop: 4 }}>More website options and preferences</span></span>
@@ -1936,7 +1942,8 @@ const handleEmailAuth = async (e) => {
                 </button>
                 {showWebsiteSettings && <div style={{ padding: "0 14px 14px", color: "#94a3b8", fontSize: 13 }}>More settings coming soon.</div>}
               </div>
-</section>
+              </section>
+</div>
         )}
       </main>
 

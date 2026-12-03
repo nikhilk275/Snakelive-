@@ -380,3 +380,129 @@ body[data-theme="light"] .sl-empty-search {
 .account-dashboard .account-profile-card {
   margin-bottom: 20px !important;
 }
+
+/* Account layout: separate visual boxes, existing features unchanged */
+.account-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px !important;
+  border-radius: 16px;
+  overflow: visible !important;
+}
+
+.account-dashboard > h3 {
+  margin: 0 !important;
+}
+
+.account-dashboard > .creator-dashboard-banner,
+.account-dashboard > .website-settings {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 !important;
+  padding: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.06);
+}
+
+.account-dashboard > div:has(.account-profile-card) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.account-dashboard .account-profile-card {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 !important;
+  padding: 14px;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.06);
+}
+
+.account-dashboard .account-profile-card + div {
+  margin-top: 0;
+}
+
+.account-dashboard > div:has(.account-profile-card) > div[style*="border: 1px solid"] {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.account-dashboard > div:last-child {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.account-dashboard > div:last-child > button {
+  border-radius: 10px;
+}
+
+.account-dashboard .account-profile-card img {
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+  .account-dashboard {
+    padding: 10px !important;
+    gap: 12px;
+  }
+
+  .account-dashboard .account-profile-card {
+    padding: 11px;
+  }
+}
+
+
+/* Account sections: separate boxes using existing content */
+.account-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.account-page > .account-dashboard,
+.account-page > .account-user-dashboard,
+.account-page > .account-settings-dashboard {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 !important;
+  border-radius: 14px;
+}
+.account-page > .account-dashboard {
+  padding: 14px;
+}
+.account-page > .account-user-dashboard,
+.account-page > .account-settings-dashboard {
+  padding: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(148, 163, 184, 0.045);
+}
+.account-page .account-user-dashboard > div:has(.account-profile-card) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.account-page .account-user-dashboard .account-profile-card {
+  margin: 0 !important;
+}
+.account-page .creator-song-card {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 !important;
+  border-radius: 12px !important;
+}
+.account-page .account-settings-dashboard > div {
+  margin-top: 0 !important;
+}
+@media (max-width: 480px) {
+  .account-page > .account-dashboard,
+  .account-page > .account-user-dashboard,
+  .account-page > .account-settings-dashboard {
+    padding: 11px;
+  }
+}
