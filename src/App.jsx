@@ -600,6 +600,12 @@ useEffect(() => {
   const [profilePhotoUploading, setProfilePhotoUploading] = useState(false);
   const [socialLikes, setSocialLikes] = useState([]);
   const [socialComments, setSocialComments] = useState([]);
+  const [commentLikes, setCommentLikes] = useState([]);
+  const [replyingTo, setReplyingTo] = useState(null);
+  const [publicProfile, setPublicProfile] = useState(null);
+  const [publicFollowers, setPublicFollowers] = useState([]);
+  const [publicFollowing, setPublicFollowing] = useState([]);
+  const [publicProfileLoading, setPublicProfileLoading] = useState(false);
   const [socialSaved, setSocialSaved] = useState([]);
   const [commentOpenPost, setCommentOpenPost] = useState(null);
   const [commentDraft, setCommentDraft] = useState("");
@@ -689,14 +695,16 @@ useEffect(() => {
         setSocialSaved([]);
         return;
       }
-      const [likesRes, commentsRes, savedRes] = await Promise.all([
+      const [likesRes, commentsRes, savedRes, commentLikesRes] = await Promise.all([
         supabase.from("post_likes").select("post_id,user_id"),
-        supabase.from("post_comments").select("id,post_id,user_id,display_name,comment_text,created_at").order("created_at", { ascending: true }),
-        supabase.from("saved_posts").select("post_id,user_id").eq("user_id", authUser.id)
+        supabase.from("post_comments").select("id,post_id,user_id,display_name,comment_text,created_at,avatar_url,parent_comment_id").order("created_at", { ascending: true }),
+        supabase.from("saved_posts").select("post_id,user_id").eq("user_id", authUser.id),
+        supabase.from("comment_likes").select("comment_id,user_id")
       ]);
       if (!active) return;
       if (!likesRes.error) setSocialLikes(likesRes.data || []);
       if (!commentsRes.error) setSocialComments(commentsRes.data || []);
+      if (!commentLikesRes.error) setCommentLikes(commentLikesRes.data || []);
       if (!savedRes.error) setSocialSaved(savedRes.data || []);
       if (likesRes.error) console.error("Likes load error:", likesRes.error.message);
       if (commentsRes.error) console.error("Comments load error:", commentsRes.error.message);
@@ -736,13 +744,29 @@ useEffect(() => {
     const message = commentDraft.trim();
     if (!authUser) { setStatusMsg("Comment karne ke liye login karein."); return; }
     if (!message || !post?.id || String(post.id).startsWith("init-") || String(post.id).startsWith("local-")) return;
+    const avatar = authUser.user_metadata?.avatar_url || authUser.user_metadata?.picture || authUser.user_metadata?.photo_url || null;
     const { data, error } = await supabase.from("post_comments").insert([{
       post_id: post.id, user_id: authUser.id, display_name: displayName,
-       comment_text: message
-    }]).select("id,post_id,user_id,display_name,comment_text,created_at").single();
+      comment_text: message, avatar_url: avatar, parent_comment_id: replyingTo || null
+    }]).select("id,post_id,user_id,display_name,comment_text,created_at,avatar_url,parent_comment_id").single();
     if (error) { setStatusMsg("Comment save nahi hua: " + error.message); return; }
     setSocialComments(prev => [...prev, data]);
     setCommentDraft("");
+    setReplyingTo(null);
+  };
+
+  const toggleCommentLike = async (comment) => {
+    if (!authUser) { setStatusMsg("Like karne ke liye login karein."); return; }
+    const existing = commentLikes.some(x => String(x.comment_id) === String(comment.id) && x.user_id === authUser.id);
+    if (existing) {
+      const { error } = await supabase.from("comment_likes").delete().eq("comment_id", comment.id).eq("user_id", authUser.id);
+      if (error) { setStatusMsg("Like remove nahi hua: " + error.message); return; }
+      setCommentLikes(prev => prev.filter(x => !(String(x.comment_id) === String(comment.id) && x.user_id === authUser.id)));
+    } else {
+      const { data, error } = await supabase.from("comment_likes").insert([{ comment_id: comment.id, user_id: authUser.id }]).select("comment_id,user_id").single();
+      if (error) { setStatusMsg("Like save nahi hua: " + error.message); return; }
+      setCommentLikes(prev => [...prev, data]);
+    }
   };
 
   const sharePost = async (post) => {
@@ -1152,6 +1176,68 @@ useEffect(() => {
       if (error) { setStatusMsg("Follow nahi hua: " + error.message); return; }
       setFollowing(prev => [...prev, data || { following_id: targetId }]);
       setStatusMsg("Follow kar liya.");
+    }
+  };
+
+  useEffect(() => {
+    if (!authUser?.id) return;
+    const metadata = authUser.user_metadata || {};
+    const name = metadata.display_name || metadata.full_name || metadata.name || authUser.email?.split("@")[0] || "Member";
+    const avatar = metadata.avatar_url || metadata.picture || metadata.photo_url || null;
+    const now = new Date().toISOString();
+    supabase.from("user_profiles").upsert({
+      id: authUser.id, display_name: name, avatar_url: avatar,
+      created_at: now, updated_at: now
+    }, { onConflict: "id" }).then(({ error }) => {
+      if (error) console.error("Profile sync error:", error.message);
+    });
+  }, [authUser?.id]);
+
+  const openPublicProfile = async (targetId) => {
+    if (!targetId) return;
+    if (targetId === authUser?.id) {
+      setPublicProfile({
+        id: targetId, display_name: displayName,
+        avatar_url: authUser?.user_metadata?.avatar_url || authUser?.user_metadata?.picture || authUser?.user_metadata?.photo_url || null
+      });
+    }
+    setPublicProfileLoading(true);
+    setPublicProfile(prev => prev?.id === targetId ? prev : { id: targetId, display_name: "Loading profile..." });
+    try {
+      const [profileRes, followersRes, followingRes] = await Promise.all([
+        supabase.from("user_profiles").select("id,display_name,avatar_url").eq("id", targetId).maybeSingle(),
+        supabase.from("user_follows").select("follower_id").eq("following_id", targetId),
+        supabase.from("user_follows").select("following_id").eq("follower_id", targetId)
+      ]);
+      const followerIds = (followersRes.data || []).map(x => x.follower_id);
+      const followingIds = (followingRes.data || []).map(x => x.following_id);
+      const allIds = [...new Set([...followerIds, ...followingIds])];
+      const peopleRes = allIds.length
+        ? await supabase.from("user_profiles").select("id,display_name,avatar_url").in("id", allIds)
+        : { data: [] };
+      const people = peopleRes.data || [];
+      const profileFromPost = posts.find(x => x.user_id === targetId);
+      const own = targetId === authUser?.id;
+      const profile = profileRes.data || {
+        id: targetId,
+        display_name: own ? displayName : (profileFromPost?.user || "SnakeLive Member"),
+        avatar_url: own
+          ? (authUser?.user_metadata?.avatar_url || authUser?.user_metadata?.picture || authUser?.user_metadata?.photo_url || null)
+          : (profileFromPost?.avatar_url || null)
+      };
+      const person = id => people.find(x => x.id === id) || {
+        id,
+        display_name: posts.find(x => x.user_id === id)?.user || "SnakeLive Member",
+        avatar_url: posts.find(x => x.user_id === id)?.avatar_url || null
+      };
+      setPublicProfile(profile);
+      setPublicFollowers(followerIds.map(person));
+      setPublicFollowing(followingIds.map(person));
+    } catch (error) {
+      console.error("Public profile error:", error);
+      setStatusMsg("Profile load nahi hua: " + (error.message || "Try again"));
+    } finally {
+      setPublicProfileLoading(false);
     }
   };
 
@@ -1588,6 +1674,56 @@ const handleEmailAuth = async (e) => {
               </div>
             )}
 
+{publicProfile && (
+  <div className="card" style={{ marginBottom: 14, padding: 16, border: "1px solid #10b98166" }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <strong>Public Profile</strong>
+      <button type="button" className="btn" onClick={() => setPublicProfile(null)}>✕ Close</button>
+    </div>
+    <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 15 }}>
+      {publicProfile.avatar_url
+        ? <img src={publicProfile.avatar_url} alt="" referrerPolicy="no-referrer" style={{ width: 68, height: 68, borderRadius: "50%", objectFit: "cover" }} />
+        : <div style={{ width: 68, height: 68, borderRadius: "50%", display: "grid", placeItems: "center", background: "#334155", fontSize: 24 }}>{String(publicProfile.display_name || "S").charAt(0).toUpperCase()}</div>}
+      <div><strong>{publicProfile.display_name || "SnakeLive Member"}</strong><div className="meta">SnakeLive Member</div></div>
+    </div>
+    <div style={{ display: "flex", justifyContent: "space-around", textAlign: "center", margin: "18px 0" }}>
+      <div><strong>{posts.filter(x => x.user_id === publicProfile.id).length}</strong><div className="meta">Posts</div></div>
+      <div><strong>{publicFollowers.length}</strong><div className="meta">Followers</div></div>
+      <div><strong>{publicFollowing.length}</strong><div className="meta">Following</div></div>
+    </div>
+    {publicProfile.id !== authUser?.id && <button type="button" className="sl-post-follow" onClick={() => toggleFollow({ user_id: publicProfile.id })}>{following.some(x => x.following_id === publicProfile.id) ? "Following" : "Follow"}</button>}
+    {publicProfileLoading && <p className="meta">Profile loading...</p>}
+    <div style={{ marginTop: 14 }}>
+      <strong>Followers</strong>
+      {publicFollowers.length === 0 ? <p className="meta">No followers yet.</p> : publicFollowers.map(person => (
+        <div key={person.id} onClick={() => openPublicProfile(person.id)} style={{ display: "flex", alignItems: "center", gap: 9, padding: "8px 0", cursor: "pointer", borderTop: "1px solid #64748b33" }}>
+          {person.avatar_url ? <img src={person.avatar_url} alt="" style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover" }} /> : <span>👤</span>}
+          <span>{person.display_name || "SnakeLive Member"}</span>
+        </div>
+      ))}
+    </div>
+    <div style={{ marginTop: 12 }}>
+      <strong>Following</strong>
+      {publicFollowing.length === 0 ? <p className="meta">Not following anyone yet.</p> : publicFollowing.map(person => (
+        <div key={person.id} onClick={() => openPublicProfile(person.id)} style={{ display: "flex", alignItems: "center", gap: 9, padding: "8px 0", cursor: "pointer", borderTop: "1px solid #64748b33" }}>
+          {person.avatar_url ? <img src={person.avatar_url} alt="" style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover" }} /> : <span>👤</span>}
+          <span>{person.display_name || "SnakeLive Member"}</span>
+        </div>
+      ))}
+    </div>
+    <div style={{ marginTop: 14 }}><strong>Posts</strong>
+      {posts.filter(x => x.user_id === publicProfile.id).length === 0
+        ? <p className="meta">No posts yet.</p>
+        : posts.filter(x => x.user_id === publicProfile.id).map(post => (
+          <div key={post.id} className="card" style={{ marginTop: 9 }}>
+            {post.media_url && (post.media_type === "video" ? <video src={post.media_url} controls style={{ width: "100%", borderRadius: 8 }} /> : <img src={post.media_url} alt="User post" style={{ width: "100%", borderRadius: 8 }} />)}
+            <div>{renderVal(post.cap || post.content || "")}</div>
+          </div>
+        ))}
+    </div>
+  </div>
+)}
+
 {posts.filter((p) => {
               const vis = p.visibility || "public";
               const visible = vis !== "personal" || Boolean(user && p.user_id && p.user_id === user.id);
@@ -1601,8 +1737,8 @@ const handleEmailAuth = async (e) => {
             .map((p) => (
               <div className="card" key={p.id}>
                 <div className="sl-post-head">
-                {p.avatar_url ? <img src={p.avatar_url} alt="" referrerPolicy="no-referrer" style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} /> : <div style={{ width: 34, height: 34, borderRadius: "50%", display: "grid", placeItems: "center", background: "#334155", color: "#fff", fontWeight: 700, flexShrink: 0 }}>{String(p.user || "S").charAt(0).toUpperCase()}</div>}
-                <div className="meta">
+                {p.avatar_url ? <img onClick={() => openPublicProfile(p.user_id)} src={p.avatar_url} alt="" referrerPolicy="no-referrer" style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover", flexShrink: 0, cursor: "pointer" }} /> : <div onClick={() => openPublicProfile(p.user_id)} style={{ width: 34, height: 34, borderRadius: "50%", display: "grid", placeItems: "center", background: "#334155", color: "#fff", fontWeight: 700, flexShrink: 0, cursor: "pointer" }}>{String(p.user || "S").charAt(0).toUpperCase()}</div>}
+                <div className="meta" onClick={() => openPublicProfile(p.user_id)} style={{ cursor: "pointer" }}>
                   {renderVal(p.user)} · {renderVal(p.loc)}
                   {String(p.id || "").startsWith("init-") && (
                     <span
@@ -1698,13 +1834,35 @@ const handleEmailAuth = async (e) => {
                 </div>
                 {commentOpenPost === p.id && (
                   <div className="sl-comment-panel">
-                    {socialComments.filter(x => String(x.post_id) === String(p.id)).map(comment => (
-                      <div className="sl-comment" key={comment.id}>
-                        <strong>{comment.display_name || "Member"}</strong> {comment.comment_text}
-                      </div>
-                    ))}
+                    {socialComments.filter(x => String(x.post_id) === String(p.id) && !x.parent_comment_id).map(comment => {
+                      const replies = socialComments.filter(x => String(x.parent_comment_id) === String(comment.id));
+                      const liked = commentLikes.some(x => String(x.comment_id) === String(comment.id) && x.user_id === authUser?.id);
+                      const count = commentLikes.filter(x => String(x.comment_id) === String(comment.id)).length;
+                      return (
+                        <div className="sl-comment" key={comment.id}>
+                          <div className="sl-comment-main">
+                            {comment.avatar_url ? <img className="sl-comment-avatar" src={comment.avatar_url} alt="" /> : <span className="sl-comment-avatar sl-comment-avatar-empty">👤</span>}
+                            <div className="sl-comment-content">
+                              <div><strong onClick={() => openPublicProfile(comment.user_id)} style={{ cursor: "pointer" }}>{comment.display_name || "Member"}</strong> {comment.comment_text}</div>
+                              <div className="sl-comment-actions">
+                                <button type="button" onClick={() => toggleCommentLike(comment)}>{liked ? "♥" : "♡"} {count}</button>
+                                <button type="button" onClick={() => { setReplyingTo(comment.id); setCommentDraft(""); }}>Reply</button>
+                                <span>{replies.length} {replies.length === 1 ? "reply" : "replies"}</span>
+                              </div>
+                              {replies.map(reply => (
+                                <div className="sl-comment-reply" key={reply.id}>
+                                  {reply.avatar_url ? <img className="sl-comment-avatar" src={reply.avatar_url} alt="" /> : <span className="sl-comment-avatar sl-comment-avatar-empty">👤</span>}
+                                  <div><strong onClick={() => openPublicProfile(reply.user_id)} style={{ cursor: "pointer" }}>{reply.display_name || "Member"}</strong> {reply.comment_text}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {replyingTo && <div className="sl-replying-label">Replying to comment <button type="button" onClick={() => setReplyingTo(null)}>Cancel</button></div>}
                     <div className="sl-comment-form">
-                      <input value={commentDraft} onChange={e => setCommentDraft(e.target.value)} placeholder="Comment likhein..." />
+                      <input value={commentDraft} onChange={e => setCommentDraft(e.target.value)} placeholder={replyingTo ? "Reply likhein..." : "Comment likhein..."} />
                       <button type="button" onClick={() => addPostComment(p)}>➤</button>
                     </div>
                   </div>
