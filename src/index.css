@@ -347,7 +347,7 @@ body[data-theme="light"] .sl-feed-search input::placeholder {
 .sl-social-row button { flex:0 0 auto;padding-left:5px;padding-right:5px; }
 .sl-social-row button:nth-child(4) { margin-left:auto; }
 .sl-social-row button svg { width:19px;height:19px; }
-main.container { touch-action: pan-y; }
+main.container { touch-action: auto; }
 
 
 /* Search results and mobile swipe polish */

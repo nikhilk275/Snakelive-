@@ -602,6 +602,7 @@ useEffect(() => {
   const [socialComments, setSocialComments] = useState([]);
   const [commentLikes, setCommentLikes] = useState([]);
   const [replyingTo, setReplyingTo] = useState(null);
+  const [commentLikeBusy, setCommentLikeBusy] = useState(null);
   const [publicProfile, setPublicProfile] = useState(null);
   const [publicFollowers, setPublicFollowers] = useState([]);
   const [publicFollowing, setPublicFollowing] = useState([]);
@@ -757,16 +758,42 @@ useEffect(() => {
 
   const toggleCommentLike = async (comment) => {
     if (!authUser) { setStatusMsg("Like karne ke liye login karein."); return; }
-    const existing = commentLikes.some(x => String(x.comment_id) === String(comment.id) && x.user_id === authUser.id);
-    if (existing) {
-      const { error } = await supabase.from("comment_likes").delete().eq("comment_id", comment.id).eq("user_id", authUser.id);
-      if (error) { setStatusMsg("Like remove nahi hua: " + error.message); return; }
-      setCommentLikes(prev => prev.filter(x => !(String(x.comment_id) === String(comment.id) && x.user_id === authUser.id)));
-    } else {
-      const { data, error } = await supabase.from("comment_likes").insert([{ comment_id: comment.id, user_id: authUser.id }]).select("comment_id,user_id").single();
-      if (error) { setStatusMsg("Like save nahi hua: " + error.message); return; }
-      setCommentLikes(prev => [...prev, data]);
+    if (commentLikeBusy === comment.id) return;
+    setCommentLikeBusy(comment.id);
+    try {
+      const existing = commentLikes.some(x => String(x.comment_id) === String(comment.id) && x.user_id === authUser.id);
+      if (existing) {
+        const { error } = await supabase.from("comment_likes").delete()
+          .eq("comment_id", comment.id).eq("user_id", authUser.id);
+        if (error) throw error;
+        setCommentLikes(prev => prev.filter(x => !(String(x.comment_id) === String(comment.id) && x.user_id === authUser.id)));
+      } else {
+        const { data, error } = await supabase.from("comment_likes")
+          .insert([{ comment_id: comment.id, user_id: authUser.id }])
+          .select("comment_id,user_id").single();
+        if (error) throw error;
+        setCommentLikes(prev => [...prev, data]);
+      }
+      setStatusMsg("");
+    } catch (error) {
+      console.error("Comment like error:", error);
+      setStatusMsg("Comment like nahi hua: " + (error.message || "Supabase error"));
+    } finally {
+      setCommentLikeBusy(null);
     }
+  };
+
+  const deleteOwnReply = async (reply) => {
+    if (!authUser || reply.user_id !== authUser.id) return;
+    if (!window.confirm("Apna reply delete karna hai?")) return;
+    const { error } = await supabase.from("post_comments").delete()
+      .eq("id", reply.id).eq("user_id", authUser.id);
+    if (error) {
+      setStatusMsg("Reply delete nahi hua: " + error.message);
+      return;
+    }
+    setSocialComments(prev => prev.filter(x => String(x.id) !== String(reply.id)));
+    setStatusMsg("Reply delete ho gaya.");
   };
 
   const sharePost = async (post) => {
@@ -1331,7 +1358,7 @@ const handleSaveProfile = async () => {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${window.location.origin}/Snakelive-/`,
+      redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
     },
   });
 
@@ -1422,7 +1449,7 @@ const handleEmailAuth = async (e) => {
 
   return (
     <div
-      style={{ touchAction: "pan-y" }}
+      style={{ touchAction: "auto" }}
       onTouchStartCapture={handleFeedTouchStart}
       onTouchEndCapture={handleFeedTouchEnd}
       onTouchCancel={() => { feedTouchStart.current = null; }}
@@ -1845,14 +1872,16 @@ const handleEmailAuth = async (e) => {
                             <div className="sl-comment-content">
                               <div><strong onClick={() => openPublicProfile(comment.user_id)} style={{ cursor: "pointer" }}>{comment.display_name || "Member"}</strong> {comment.comment_text}</div>
                               <div className="sl-comment-actions">
-                                <button type="button" onClick={() => toggleCommentLike(comment)}>{liked ? "♥" : "♡"} {count}</button>
+                                <button type="button" disabled={commentLikeBusy === comment.id} onClick={() => toggleCommentLike(comment)}>{liked ? "♥" : "♡"} {count}</button>
                                 <button type="button" onClick={() => { setReplyingTo(comment.id); setCommentDraft(""); }}>Reply</button>
                                 <span>{replies.length} {replies.length === 1 ? "reply" : "replies"}</span>
                               </div>
                               {replies.map(reply => (
                                 <div className="sl-comment-reply" key={reply.id}>
                                   {reply.avatar_url ? <img className="sl-comment-avatar" src={reply.avatar_url} alt="" /> : <span className="sl-comment-avatar sl-comment-avatar-empty">👤</span>}
-                                  <div><strong onClick={() => openPublicProfile(reply.user_id)} style={{ cursor: "pointer" }}>{reply.display_name || "Member"}</strong> {reply.comment_text}</div>
+                                  <div style={{ flex: 1, minWidth: 0 }}><strong onClick={() => openPublicProfile(reply.user_id)} style={{ cursor: "pointer" }}>{reply.display_name || "Member"}</strong> {reply.comment_text}
+                                    {authUser?.id === reply.user_id && <button type="button" onClick={() => deleteOwnReply(reply)} style={{ display: "block", border: 0, background: "transparent", color: "#f87171", padding: "5px 0", fontSize: 11, cursor: "pointer" }}>Delete</button>}
+                                  </div>
                                 </div>
                               ))}
                             </div>
