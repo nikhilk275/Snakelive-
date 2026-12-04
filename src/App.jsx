@@ -840,22 +840,55 @@ useEffect(() => {
 
   useEffect(() => {
     let active = true;
+    let channel = null;
+
     const loadGroups = async () => {
+      if (!authUser?.id) {
+        if (active) setGroups([]);
+        return;
+      }
+
       const { data, error } = await supabase
         .from("sl_groups")
         .select("*")
         .order("created_at", { ascending: false });
+
       if (!active) return;
+
       if (error) {
-        console.error("Groups load error:", error.message);
+        console.error("Groups load error:", error);
         setStatusMsg("Groups load nahi hue: " + error.message);
-      } else {
-        setGroups(data || []);
+        return;
       }
+
+      setGroups(data || []);
     };
-    if (authUser?.id) loadGroups();
-    else setGroups([]);
-    return () => { active = false; };
+
+    loadGroups();
+
+    if (authUser?.id) {
+      channel = supabase
+        .channel("sl-groups-live-" + authUser.id)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "sl_groups"
+        }, () => loadGroups())
+        .subscribe();
+    }
+
+    const refreshOnFocus = () => {
+      if (document.visibilityState === "visible") loadGroups();
+    };
+    window.addEventListener("focus", refreshOnFocus);
+    document.addEventListener("visibilitychange", refreshOnFocus);
+
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshOnFocus);
+      document.removeEventListener("visibilitychange", refreshOnFocus);
+      if (channel) supabase.removeChannel(channel);
+    };
   }, [authUser?.id, isCreator]);
 
   const createGroupRequest = async (e) => {
