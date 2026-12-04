@@ -617,6 +617,19 @@ useEffect(() => {
     return () => window.removeEventListener("popstate", handleCommentBack);
   }, []);
   const [shareCounts, setShareCounts] = useState({});
+  const [groups, setGroups] = useState([]);
+  const [groupName, setGroupName] = useState("");
+  const [groupDescription, setGroupDescription] = useState("");
+  const [groupVisibility, setGroupVisibility] = useState("public");
+  const [groupLoading, setGroupLoading] = useState(false);
+  const [showCreateGroup, setShowCreateGroup] = useState(false);
+  const [activeGroup, setActiveGroup] = useState(null);
+  const [activeGroupMember, setActiveGroupMember] = useState(null);
+  const [groupMessages, setGroupMessages] = useState([]);
+  const [groupMessageDraft, setGroupMessageDraft] = useState("");
+  const [groupChatLoading, setGroupChatLoading] = useState(false);
+
+
 
 
   const displayName = (
@@ -824,6 +837,220 @@ useEffect(() => {
   const CREATOR_EMAIL = "yoovision275@gmail.com";
   const currentAuthEmail = (authUser?.email || authUser?.user_metadata?.email || "").trim().toLowerCase();
   const isCreator = Boolean(authUser && currentAuthEmail === CREATOR_EMAIL);
+
+  useEffect(() => {
+    let active = true;
+    const loadGroups = async () => {
+      const { data, error } = await supabase
+        .from("sl_groups")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (!active) return;
+      if (error) {
+        console.error("Groups load error:", error.message);
+        setStatusMsg("Groups load nahi hue: " + error.message);
+      } else {
+        setGroups(data || []);
+      }
+    };
+    if (authUser?.id) loadGroups();
+    else setGroups([]);
+    return () => { active = false; };
+  }, [authUser?.id, isCreator]);
+
+  const createGroupRequest = async (e) => {
+    e.preventDefault();
+    if (!authUser) {
+      setStatusMsg("Group banane ke liye login karein.");
+      return;
+    }
+    if (!groupName.trim()) {
+      setStatusMsg("Group ka naam enter karein.");
+      return;
+    }
+    setGroupLoading(true);
+    const { data, error } = await supabase.rpc("sl_create_group", {
+      p_name: groupName.trim(),
+      p_description: groupDescription.trim(),
+      p_visibility: groupVisibility
+    });
+    setGroupLoading(false);
+    if (error) {
+      setStatusMsg("Group request nahi hui: " + error.message);
+      return;
+    }
+    setGroupName("");
+    setGroupDescription("");
+    setGroupVisibility("public");
+    setShowCreateGroup(false);
+    setStatusMsg("Group request submit ho gayi. Creator approval ka wait karein.");
+    const { data: refreshed } = await supabase.from("sl_groups").select("*").order("created_at", { ascending: false });
+    if (refreshed) setGroups(refreshed);
+  };
+
+  const joinGroup = async (group) => {
+    if (!authUser) {
+      setStatusMsg("Group join karne ke liye login karein.");
+      return;
+    }
+    const { data, error } = await supabase.rpc("sl_request_group_join", {
+      p_group_id: group.id
+    });
+    if (error) {
+      setStatusMsg("Join request nahi hui: " + error.message);
+      return;
+    }
+    setStatusMsg(data === "joined" ? "Group join ho gaya!" : "Private group request admin ko bhej di gayi.");
+  };
+
+  const reviewGroup = async (group, approve) => {
+    if (!isCreator) return;
+    const { error } = await supabase.rpc("sl_review_group", {
+      p_group_id: group.id,
+      p_approve: approve
+    });
+    if (error) {
+      setStatusMsg("Group review nahi hua: " + error.message);
+      return;
+    }
+    setGroups(prev => prev.filter(g => String(g.id) !== String(group.id)));
+    setStatusMsg(approve ? "Group approve ho gaya." : "Group reject ho gaya.");
+    const { data } = await supabase.from("sl_groups").select("*").order("created_at", { ascending: false });
+    if (data) setGroups(data);
+  };
+
+  const deleteGroup = async (group) => {
+    const allowed = isCreator || (
+      authUser?.id === group.created_by
+    );
+    if (!allowed) return;
+    if (!window.confirm("Kya aap ye group delete karna chahte hain?")) return;
+    const { error } = await supabase.rpc("sl_delete_group", {
+      p_group_id: group.id
+    });
+    if (error) {
+      setStatusMsg("Group delete nahi hua: " + error.message);
+      return;
+    }
+    setGroups(prev => prev.filter(g => String(g.id) !== String(group.id)));
+    setStatusMsg("Group delete ho gaya.");
+  };
+
+
+
+  const openGroupChat = async (group) => {
+    if (!authUser) {
+      setStatusMsg("Chat ke liye login karein.");
+      return;
+    }
+
+    setGroupChatLoading(true);
+    const { data: member, error: memberError } = await supabase
+      .from("sl_group_members")
+      .select("role,status")
+      .eq("group_id", group.id)
+      .eq("user_id", authUser.id)
+      .maybeSingle();
+
+    if (memberError || (!isCreator && member?.status !== "approved")) {
+      setGroupChatLoading(false);
+      setStatusMsg("Chat dekhne ke liye pehle group join karein.");
+      return;
+    }
+
+    setActiveGroup(group);
+    setActiveGroupMember(member || (isCreator ? {role:"admin",status:"approved"} : null));
+
+    const { data, error } = await supabase
+      .from("sl_group_messages")
+      .select("*")
+      .eq("group_id", group.id)
+      .order("created_at", {ascending:true})
+      .limit(300);
+
+    setGroupChatLoading(false);
+    if (error) {
+      setStatusMsg("Messages load nahi hue: " + error.message);
+      return;
+    }
+    setGroupMessages(data || []);
+  };
+
+  const canSendGroupMessage = Boolean(
+    activeGroup &&
+    activeGroupMember?.status === "approved" &&
+    (activeGroup.messages_enabled !== false ||
+      ["owner","admin"].includes(activeGroupMember?.role) || isCreator)
+  );
+
+  const sendGroupMessage = async (e) => {
+    e.preventDefault();
+    const message = groupMessageDraft.trim();
+    if (!message || !canSendGroupMessage) return;
+
+    const senderName = authUser?.user_metadata?.full_name ||
+      authUser?.user_metadata?.name ||
+      authUser?.email?.split("@")[0] || "Member";
+
+    const { data, error } = await supabase.from("sl_group_messages")
+      .insert({
+        group_id: activeGroup.id,
+        sender_id: authUser.id,
+        sender_name: senderName,
+        message_text: message
+      }).select().single();
+
+    if (error) {
+      setStatusMsg("Message send nahi hua: " + error.message);
+      return;
+    }
+
+    setGroupMessages(prev => [...prev, data]);
+    setGroupMessageDraft("");
+  };
+
+  const toggleGroupMessages = async () => {
+    if (!activeGroup) return;
+    const allowed = isCreator ||
+      ["owner","admin"].includes(activeGroupMember?.role);
+    if (!allowed) return;
+
+    const enabled = activeGroup.messages_enabled === false;
+    const { error } = await supabase.rpc("sl_set_group_messages_enabled", {
+      p_group_id: activeGroup.id,
+      p_enabled: enabled
+    });
+
+    if (error) {
+      setStatusMsg("Setting change nahi hui: " + error.message);
+      return;
+    }
+
+    setActiveGroup(prev => ({...prev, messages_enabled:enabled}));
+    setGroups(prev => prev.map(g =>
+      String(g.id) === String(activeGroup.id)
+        ? {...g, messages_enabled:enabled} : g
+    ));
+    setStatusMsg(enabled ? "Sab members message kar sakte hain." : "Ab sirf Owner aur Admin message kar sakte hain.");
+  };
+
+  useEffect(() => {
+    if (!activeGroup?.id) return;
+    const channel = supabase.channel("group-chat-" + activeGroup.id)
+      .on("postgres_changes", {
+        event:"INSERT",
+        schema:"public",
+        table:"sl_group_messages",
+        filter:"group_id=eq." + activeGroup.id
+      }, payload => {
+        setGroupMessages(prev =>
+          prev.some(m => String(m.id) === String(payload.new.id))
+            ? prev : [...prev, payload.new]
+        );
+      }).subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [activeGroup?.id]);
 
   const [liveMusicState, setLiveMusicState] = useState({
     title: "",
@@ -1926,15 +2153,123 @@ const handleEmailAuth = async (e) => {
         )}
 
         {tab === "groups" && (
-          <>
+          <section className="sl-groups-page">
             <h1>Groups</h1>
-            <div className="card">
-              <div style={{ fontWeight: 600 }}>Creators & Streamers Hub</div>
-              <div className="meta" style={{ marginTop: 4 }}>
-                4.8K members
+            <p className="meta">Discover communities, create groups and connect with members.</p>
+
+            <div className="card sl-groups-toolbar">
+              <div>
+                <strong>SnakeLive Communities</strong>
+                <div className="meta">Public and private groups</div>
               </div>
+              <button type="button" onClick={() => setShowCreateGroup(v => !v)}>
+                {showCreateGroup ? "Close" : "+ Create Group"}
+              </button>
             </div>
-          </>
+
+            {showCreateGroup && (
+              <form className="card sl-create-group" onSubmit={createGroupRequest}>
+                <h3>Create a Group</h3>
+                <label>Group name</label>
+                <input value={groupName} onChange={e => setGroupName(e.target.value)} placeholder="Enter group name" maxLength={60} required />
+                <label>Description</label>
+                <textarea value={groupDescription} onChange={e => setGroupDescription(e.target.value)} placeholder="What is this group about?" rows={3} maxLength={500} />
+                <label>Group privacy</label>
+                <select value={groupVisibility} onChange={e => setGroupVisibility(e.target.value)}>
+                  <option value="public">Public — anyone can join</option>
+                  <option value="private">Private — admin approval required</option>
+                </select>
+                <button type="submit" disabled={groupLoading}>
+                  {groupLoading ? "Submitting..." : "Submit for Creator Approval"}
+                </button>
+              </form>
+            )}
+
+            {!authUser && <div className="card">Groups dekhne aur join karne ke liye login karein.</div>}
+
+            {isCreator && groups.some(g => g.status === "pending") && (
+              <div className="card">
+                <h3>Creator Approval</h3>
+                {groups.filter(g => g.status === "pending").map(group => (
+                  <div className="sl-group-card" key={group.id}>
+                    <strong>{group.name}</strong>
+                    <p>{group.description}</p>
+                    <div className="meta">{group.visibility} · Pending approval</div>
+                    <div className="sl-group-actions">
+                      <button type="button" onClick={() => reviewGroup(group, true)}>Approve</button>
+                      <button type="button" onClick={() => reviewGroup(group, false)}>Reject</button>
+                      <button type="button" onClick={() => deleteGroup(group)}>Delete</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+
+            {activeGroup && (
+              <div className="sl-chat-room">
+                <div className="sl-chat-header">
+                  <button type="button" onClick={() => setActiveGroup(null)}>← Back</button>
+                  <div>
+                    <strong>{activeGroup.name}</strong>
+                    <div className="meta">
+                      {activeGroup.messages_enabled === false ? "Admin Only" : "Everyone can message"}
+                    </div>
+                  </div>
+                  <button type="button"
+                    disabled={!(isCreator || ["owner","admin"].includes(activeGroupMember?.role))}
+                    onClick={toggleGroupMessages}>
+                    {activeGroup.messages_enabled === false ? "Messages ON" : "Admin Only"}
+                  </button>
+                </div>
+                <div className="sl-chat-messages">
+                  {groupChatLoading && <p>Loading messages...</p>}
+                  {!groupChatLoading && groupMessages.length === 0 &&
+                    <p className="meta">Abhi koi message nahi hai.</p>}
+                  {groupMessages.map(msg => (
+                    <div className={"sl-chat-message " + (msg.sender_id === authUser?.id ? "mine" : "")} key={msg.id}>
+                      <strong>{msg.sender_name || "Member"}</strong>
+                      <div>{msg.message_text}</div>
+                      <small>{new Date(msg.created_at).toLocaleString()}</small>
+                    </div>
+                  ))}
+                </div>
+                {canSendGroupMessage ? (
+                  <form className="sl-chat-compose" onSubmit={sendGroupMessage}>
+                    <input value={groupMessageDraft}
+                      onChange={e => setGroupMessageDraft(e.target.value)}
+                      placeholder="Write a message..." maxLength={4000}/>
+                    <button disabled={!groupMessageDraft.trim()}>Send</button>
+                  </form>
+                ) : (
+                  <div className="sl-chat-locked">
+                    Messages OFF hain. Sirf Owner aur Admin message bhej sakte hain.
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="sl-groups-list">
+              {groups.filter(g => g.status === "approved").map(group => (
+                <article className="card sl-group-card" key={group.id}>
+                  <div className="sl-group-card-top">
+                    <div>
+                      <strong>{group.name}</strong>
+                      <div className="meta">{group.visibility === "private" ? "🔒 Private Group" : "🌐 Public Group"}</div>
+                    </div>
+                    {(isCreator || authUser?.id === group.created_by) && (
+                      <button type="button" onClick={() => deleteGroup(group)}>Delete</button>
+                    )}
+                  </div>
+                  <p>{group.description || "Welcome to this SnakeLive community."}</p>
+                  <button type="button" onClick={() => openGroupChat(group)}>Open Group Chat</button>
+                  <button type="button" onClick={() => joinGroup(group)}>Join Group</button>
+                </article>
+              ))}
+              {groups.filter(g => g.status === "approved").length === 0 && (
+                <div className="card meta">Abhi koi approved group nahi hai. Pehla group create karein!</div>
+              )}
+            </div>
+          </section>
         )}
 
         {tab === "account" && (
