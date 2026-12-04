@@ -835,7 +835,7 @@ useEffect(() => {
 
 
   const CREATOR_EMAIL = "yoovision275@gmail.com";
-  const currentAuthEmail = (authUser?.email || authUser?.user_metadata?.email || "").trim().toLowerCase();
+  const currentAuthEmail = String(authUser?.email || authUser?.user_metadata?.email || authUser?.user_metadata?.email_address || "").trim().toLowerCase();
   const isCreator = Boolean(authUser && currentAuthEmail === CREATOR_EMAIL);
 
   useEffect(() => {
@@ -2187,11 +2187,17 @@ const handleEmailAuth = async (e) => {
 
             {!authUser && <div className="card">Groups dekhne aur join karne ke liye login karein.</div>}
 
-            {isCreator && groups.some(g => g.status === "pending") && (
-              <div className="card">
-                <h3>Creator Approval</h3>
+            {isCreator && (
+              <section className="card sl-creator-approval">
+                <div className="sl-creator-approval-heading">
+                  <div>
+                    <h3>👑 Creator Approval</h3>
+                    <p>Pending group requests — approve or reject</p>
+                  </div>
+                  <span className="sl-pending-count">{groups.filter(g => g.status === "pending").length}</span>
+                </div>
                 {groups.filter(g => g.status === "pending").map(group => (
-                  <div className="sl-group-card" key={group.id}>
+                  <div className="sl-group-card sl-pending-group-card" key={group.id}>
                     <strong>{group.name}</strong>
                     <p>{group.description}</p>
                     <div className="meta">{group.visibility} · Pending approval</div>
@@ -2202,7 +2208,7 @@ const handleEmailAuth = async (e) => {
                     </div>
                   </div>
                 ))}
-              </div>
+              </section>
             )}
 
 

@@ -952,3 +952,15 @@ body[data-theme="cyber"]::before {
 .sl-chat-compose{display:flex;gap:8px;padding:10px;border-top:1px solid #444}
 .sl-chat-compose input{flex:1;min-width:0;border-radius:20px;padding:12px}
 .sl-chat-locked{text-align:center;padding:15px;border-top:1px solid #444;font-size:13px}
+
+/* SnakeLive Creator Approval panel */
+.sl-creator-approval{border:2px solid #f5b91b!important;box-shadow:0 0 18px rgba(245,185,27,.18);background:linear-gradient(135deg,rgba(48,30,8,.28),rgba(20,16,38,.96))!important;padding:16px!important}
+.sl-creator-approval-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sl-creator-approval-heading h3{margin:0 0 5px;color:#ffd76a;font-size:19px}
+.sl-creator-approval-heading p{margin:0;color:var(--muted,#aab1c5);font-size:13px}
+.sl-pending-count{display:grid;place-items:center;min-width:34px;height:34px;padding:0 9px;border-radius:999px;background:#e11d48;color:#fff;font-weight:800}
+.sl-pending-group-card{margin-top:9px;padding:13px;border:1px solid rgba(245,185,27,.24);border-radius:12px;background:rgba(8,10,25,.58)}
+.sl-pending-group-card .sl-group-actions{margin-top:5px}
+.sl-pending-group-card .sl-group-actions button:first-child{background:#047857;color:#fff}
+.sl-pending-group-card .sl-group-actions button:nth-child(2){background:#9f1239;color:#fff}
+@media(max-width:600px){.sl-creator-approval{padding:12px!important}.sl-pending-group-card .sl-group-actions{display:grid;grid-template-columns:1fr 1fr}.sl-pending-group-card .sl-group-actions button{width:100%}}
