@@ -618,6 +618,7 @@ useEffect(() => {
   }, []);
   const [shareCounts, setShareCounts] = useState({});
   const [groups, setGroups] = useState([]);
+  const [groupLoadDebug, setGroupLoadDebug] = useState("Groups abhi load nahi hue.");
   const [groupName, setGroupName] = useState("");
   const [groupDescription, setGroupDescription] = useState("");
   const [groupVisibility, setGroupVisibility] = useState("public");
@@ -857,11 +858,14 @@ useEffect(() => {
 
       if (error) {
         console.error("Groups load error:", error);
+        setGroupLoadDebug("DATABASE ERROR: " + error.message);
         setStatusMsg("Groups load nahi hue: " + error.message);
         return;
       }
 
-      setGroups(data || []);
+      const rows = data || [];
+      setGroups(rows);
+      setGroupLoadDebug("Database se " + rows.length + " groups mile; Pending: " + rows.filter(g => g.status === "pending").length);
     };
 
     loadGroups();
@@ -2226,6 +2230,7 @@ const handleEmailAuth = async (e) => {
                   <div>
                     <h3>👑 Creator Approval</h3>
                     <p>Pending group requests — approve or reject</p>
+                    <p style={{fontSize:"12px",wordBreak:"break-word"}}>{groupLoadDebug}</p>
                     <p style={{fontSize:"11px",wordBreak:"break-all",opacity:.8}}>
                       Login: {currentAuthEmail || "No email"} | User ID: {authUser?.id || "No ID"}
                     </p>
