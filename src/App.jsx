@@ -635,6 +635,8 @@ useEffect(() => {
   const [groupChatLoading, setGroupChatLoading] = useState(false);
   const [groupInnerTab, setGroupInnerTab] = useState("chat");
   const [groupMembers, setGroupMembers] = useState([]);
+  const [joinedGroupIds, setJoinedGroupIds] = useState([]);
+  const [joinedPopup, setJoinedPopup] = useState("");
   const [groupMemberLoading, setGroupMemberLoading] = useState(false);
 
 
@@ -868,6 +870,11 @@ useEffect(() => {
 
       const rows = data || [];
       setGroups(rows);
+      if (authUser?.id) {
+        const { data: mine } = await supabase.from("sl_group_members")
+          .select("group_id").eq("user_id", authUser.id).eq("status", "approved");
+        setJoinedGroupIds((mine || []).map(m => String(m.group_id)));
+      } else setJoinedGroupIds([]);
       setGroupLoadDebug("Database se " + rows.length + " groups mile; Pending: " + rows.filter(g => g.status === "pending").length);
     };
 
@@ -942,7 +949,11 @@ useEffect(() => {
       setStatusMsg("Join request nahi hui: " + error.message);
       return;
     }
-    setStatusMsg(data === "joined" ? "Group join ho gaya!" : "Private group request admin ko bhej di gayi.");
+    if (data === "joined") {
+      setJoinedGroupIds(prev => [...new Set([...prev, String(group.id)])]);
+      setJoinedPopup(group.name + " — Joined Successfully!");
+      setTimeout(() => setJoinedPopup(""), 3000);
+    }
   };
 
   const reviewGroup = async (group, approve) => {
@@ -2589,12 +2600,16 @@ const handleEmailAuth = async (e) => {
                     )}
                   </div>
                   <p>{group.description || "Welcome to this SnakeLive community."}</p>
-                  {authUser && (
+                  {joinedPopup && joinedGroupIds.includes(String(group.id)) && (
+                    <div className="sl-group-joined-popup">{joinedPopup}</div>
+                  )}
+                  {(joinedGroupIds.includes(String(group.id)) || isCreator || authUser?.id === group.created_by) && (
                     <button type="button" onClick={() => openGroupChat(group)}>Open Group Chat</button>
                   )}
-                  <button type="button" onClick={() => joinGroup(group)}>
-                    {authUser ? "Join Group" : "Login to Join"}
-                  </button>
+                  {!joinedGroupIds.includes(String(group.id)) && authUser?.id !== group.created_by && !isCreator && (
+                    <button type="button" onClick={() => joinGroup(group)}>Join Group</button>
+                  )}
+                  {!authUser && <button type="button" onClick={() => joinGroup(group)}>Login to Join</button>}
                 </article>
               ))}
               {groups.filter(g => g.status === "approved" && (authUser || g.visibility === "public")).length === 0 && (
