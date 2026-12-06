@@ -964,3 +964,27 @@ body[data-theme="cyber"]::before {
 .sl-pending-group-card .sl-group-actions button:first-child{background:#047857;color:#fff}
 .sl-pending-group-card .sl-group-actions button:nth-child(2){background:#9f1239;color:#fff}
 @media(max-width:600px){.sl-creator-approval{padding:12px!important}.sl-pending-group-card .sl-group-actions{display:grid;grid-template-columns:1fr 1fr}.sl-pending-group-card .sl-group-actions button{width:100%}}
+
+
+/* SnakeLive group inner tabs and management panels */
+.sl-group-tabs{display:flex;gap:7px;padding:9px;overflow-x:auto;border-bottom:1px solid #444}
+.sl-group-tabs button{flex:1;min-width:max-content;padding:9px 12px;border:1px solid #64748b66;border-radius:9px;background:transparent;color:inherit;font-weight:700}
+.sl-group-tabs button.active{background:#2585e8;color:#fff;border-color:#2585e8}
+.sl-group-panel{flex:1;overflow-y:auto;padding:14px}
+.sl-group-panel h3{margin:2px 0 12px}
+.sl-group-person,.sl-group-setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #64748b44;overflow-wrap:anywhere}
+.sl-group-person .meta{font-size:11px;word-break:break-all;margin-top:4px}
+.sl-group-person button,.sl-group-person-actions button,.sl-group-setting-row button{border:0;border-radius:8px;padding:8px 10px;background:#2585e8;color:#fff;font-weight:700}
+.sl-group-person-actions{display:flex;gap:6px;flex-wrap:wrap}
+.sl-group-person-actions button:nth-child(2){background:#b4233b}
+.sl-group-setting-row{margin:12px 0}
+@media(max-width:480px){.sl-group-person,.sl-group-setting-row{align-items:flex-start;flex-direction:column}.sl-group-tabs button{font-size:12px}}
+
+/* SnakeLive group member profile rows */
+.sl-group-person-profile{display:flex;align-items:center;gap:11px;min-width:0}
+.sl-group-person-profile img,.sl-group-avatar{width:42px;height:42px;min-width:42px;border-radius:50%;object-fit:cover;cursor:pointer}
+.sl-group-avatar{display:grid;place-items:center;background:#334155;color:#fff;font-weight:800;font-size:17px}
+.sl-group-person-profile>div{min-width:0}
+.sl-group-person-profile strong{overflow-wrap:anywhere}
+.sl-group-person{min-width:0}
+@media(max-width:480px){.sl-group-person{gap:9px}.sl-group-person-profile img,.sl-group-avatar{width:38px;height:38px;min-width:38px}}
