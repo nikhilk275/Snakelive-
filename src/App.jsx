@@ -2226,6 +2226,9 @@ const handleEmailAuth = async (e) => {
                   <div>
                     <h3>👑 Creator Approval</h3>
                     <p>Pending group requests — approve or reject</p>
+                    <p style={{fontSize:"11px",wordBreak:"break-all",opacity:.8}}>
+                      Login: {currentAuthEmail || "No email"} | User ID: {authUser?.id || "No ID"}
+                    </p>
                   </div>
                   <span className="sl-pending-count">{groups.filter(g => g.status === "pending").length}</span>
                 </div>
