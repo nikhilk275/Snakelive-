@@ -923,14 +923,14 @@ useEffect(() => {
     });
     setGroupLoading(false);
     if (error) {
-      setStatusMsg("Group request nahi hui: " + error.message);
+      alert("GROUP ERROR: " + error.message); setStatusMsg("Group request nahi hui: " + error.message);
       return;
     }
     setGroupName("");
     setGroupDescription("");
     setGroupVisibility("public");
     setShowCreateGroup(false);
-    setStatusMsg("Group request submit ho gayi. Creator approval ka wait karein.");
+    alert(data ? "GROUP SUCCESS! ID: " + data : "GROUP ERROR: No ID returned"); setStatusMsg(data ? "Group submit successful! ID: " + data : "Group create nahi hua: server ne ID nahi diya.");
     const { data: refreshed } = await supabase.from("sl_groups").select("*").order("created_at", { ascending: false });
     if (refreshed) setGroups(refreshed);
   };
@@ -1041,7 +1041,7 @@ useEffect(() => {
       .eq("user_id", authUser.id)
       .maybeSingle();
 
-    if (memberError || (!isCreator && member?.status !== "approved")) {
+    if (!isCreator && (memberError || member?.status !== "approved")) {
       setGroupChatLoading(false);
       setStatusMsg("Chat dekhne ke liye pehle group join karein.");
       return;
