@@ -988,3 +988,94 @@ body[data-theme="cyber"]::before {
 .sl-group-person-profile strong{overflow-wrap:anywhere}
 .sl-group-person{min-width:0}
 @media(max-width:480px){.sl-group-person{gap:9px}.sl-group-person-profile img,.sl-group-avatar{width:38px;height:38px;min-width:38px}}
+
+.sl-admin-control-card {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid rgba(120, 140, 180, .3);
+  border-radius: 14px;
+  background: rgba(20, 25, 45, .45);
+}
+.sl-admin-control-btn {
+  width: 100%;
+  padding: 13px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.sl-admin-control-content {
+  margin-top: 14px;
+}
+.sl-admin-control-content h3 {
+  margin: 0 0 12px;
+}
+.sl-admin-control-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.sl-admin-control-grid button,
+.sl-admin-delete-btn {
+  min-width: 0;
+  padding: 11px;
+  border-radius: 9px;
+}
+.sl-admin-control-grid button:disabled {
+  opacity: .5;
+}
+.sl-admin-delete-btn {
+  width: 100%;
+  margin-top: 12px;
+  background: #9f2525;
+  color: white;
+  font-weight: 700;
+}
+@media (max-width: 480px) {
+  .sl-admin-control-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* SnakeLive Groups responsive split layout */
+.sl-groups-page.has-active-group {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+.sl-groups-page.has-active-group > h1,
+.sl-groups-page.has-active-group > p,
+.sl-groups-page.has-active-group > .sl-groups-toolbar,
+.sl-groups-page.has-active-group > .sl-create-group,
+.sl-groups-page.has-active-group > .sl-creator-approval {
+  width: 100%;
+  flex: 0 0 100%;
+}
+.sl-groups-page.has-active-group > .sl-groups-list {
+  order: 1;
+  flex: 0 0 32%;
+  min-width: 220px;
+}
+.sl-groups-page.has-active-group > .sl-chat-room {
+  order: 2;
+  flex: 1 1 60%;
+  width: auto;
+  min-width: 0;
+  height: min(75vh, 780px);
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .sl-groups-page.has-active-group {
+    display: flex;
+    flex-direction: column;
+  }
+  .sl-groups-page.has-active-group > .sl-groups-list {
+    display: none;
+  }
+  .sl-groups-page.has-active-group > .sl-chat-room {
+    width: 100%;
+    min-height: 65vh;
+    height: 75vh;
+    flex: 0 0 auto;
+  }
+}

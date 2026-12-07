@@ -630,10 +630,29 @@ useEffect(() => {
   const [showCreateGroup, setShowCreateGroup] = useState(false);
   const [activeGroup, setActiveGroup] = useState(null);
   const [activeGroupMember, setActiveGroupMember] = useState(null);
+  const groupSwipeStartX = useRef(null);
+
+  const handleGroupTouchStart = (e) => {
+    groupSwipeStartX.current = e.touches[0].clientX;
+  };
+
+  const handleGroupTouchEnd = (e) => {
+    if (groupSwipeStartX.current === null) return;
+    const distance = e.changedTouches[0].clientX - groupSwipeStartX.current;
+    if (groupSwipeStartX.current < 35 && distance > 90 && activeGroup) {
+      setActiveGroup(null);
+      setGroupInnerTab("chat");
+      setGroupMembers([]);
+      setShowGroupAdminPanel(false);
+    }
+    groupSwipeStartX.current = null;
+  };
+
   const [groupMessages, setGroupMessages] = useState([]);
   const [groupMessageDraft, setGroupMessageDraft] = useState("");
   const [groupChatLoading, setGroupChatLoading] = useState(false);
   const [groupInnerTab, setGroupInnerTab] = useState("chat");
+  const [showGroupAdminPanel, setShowGroupAdminPanel] = useState(false);
   const [groupMembers, setGroupMembers] = useState([]);
   const [joinedGroupIds, setJoinedGroupIds] = useState([]);
   const [joinedPopup, setJoinedPopup] = useState("");
@@ -2328,7 +2347,7 @@ const handleEmailAuth = async (e) => {
         )}
 
         {tab === "groups" && (
-          <section className="sl-groups-page">
+          <section className={"sl-groups-page " + (activeGroup ? "has-active-group" : "")}>
             <h1>Groups</h1>
             <p className="meta">Discover communities, create groups and connect with members.</p>
 
@@ -2383,7 +2402,7 @@ const handleEmailAuth = async (e) => {
                     <div className="sl-group-actions">
                       <button type="button" onClick={() => reviewGroup(group, true)}>Approve</button>
                       <button type="button" onClick={() => reviewGroup(group, false)}>Reject</button>
-                      <button type="button" onClick={() => deleteGroup(group)}>Delete</button>
+
                     </div>
                   </div>
                 ))}
@@ -2392,7 +2411,7 @@ const handleEmailAuth = async (e) => {
 
 
             {activeGroup && (
-              <div className="sl-chat-room">
+              <div className="sl-chat-room" onTouchStart={handleGroupTouchStart} onTouchEnd={handleGroupTouchEnd}>
                 <div className="sl-chat-header">
                   <button type="button" onClick={() => {
                     setActiveGroup(null);
@@ -2587,6 +2606,28 @@ const handleEmailAuth = async (e) => {
                 )}
               </div>
             )}
+            {(isCreator || ["owner", "admin"].includes(activeGroupMember?.role)) && (
+              <div className="sl-admin-control-card">
+                <button type="button" className="sl-admin-control-btn" onClick={() => setShowGroupAdminPanel(v => !v)}>
+                  {showGroupAdminPanel ? "Close Admin Control Panel" : "⚙ Admin Control Panel"}
+                </button>
+                {showGroupAdminPanel && (
+                  <div className="sl-admin-control-content">
+                    <h3>Admin Control Panel</h3>
+                    <div className="sl-admin-control-grid">
+                      <button type="button" onClick={() => { setGroupInnerTab("members"); setShowGroupAdminPanel(false); }}>Manage Members</button>
+                      <button type="button" onClick={() => { setGroupInnerTab("requests"); setShowGroupAdminPanel(false); }}>Join Requests</button>
+                      <button type="button" onClick={toggleGroupMessages}>Message Permissions: {activeGroup.messages_enabled === false ? "Admin Only" : "Everyone"}</button>
+                      <button type="button" disabled>Voice Call — Coming Soon</button>
+                      <button type="button" disabled>Video Call — Coming Soon</button>
+                    </div>
+                    {(isCreator || authUser?.id === activeGroup?.created_by) && (
+                      <button type="button" className="sl-admin-delete-btn" onClick={() => deleteGroup(activeGroup)}>Delete Group</button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             <div className="sl-groups-list">
               {groups.filter(g => g.status === "approved" && (authUser || g.visibility === "public")).sort((a,b) => { const creatorId = "834579b6-1d26-4a23-8096-0c485fe90385"; const priority = Number(b.created_by === creatorId) - Number(a.created_by === creatorId); return priority || new Date(b.created_at) - new Date(a.created_at); }).map(group => (
                 <article className="card sl-group-card" key={group.id}>
@@ -2595,9 +2636,6 @@ const handleEmailAuth = async (e) => {
                       <strong>{group.name}</strong>
                       <div className="meta">{group.visibility === "private" ? "🔒 Private Group" : "🌐 Public Group"}</div>
                     </div>
-                    {(isCreator || authUser?.id === group.created_by) && (
-                      <button type="button" onClick={() => deleteGroup(group)}>Delete</button>
-                    )}
                   </div>
                   <p>{group.description || "Welcome to this SnakeLive community."}</p>
                   {joinedPopup && joinedGroupIds.includes(String(group.id)) && (
