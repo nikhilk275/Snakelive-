@@ -1228,6 +1228,7 @@ useEffect(() => {
     setGroupMessageSending(true);
     setGroupChatError("");
 
+    let mediaStage = "Storage upload";
     try {
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const path = `${authUser.id}/groups/${activeGroup.id}/${Date.now()}-${safeName}`;
@@ -1238,6 +1239,7 @@ useEffect(() => {
 
       if (uploadError) throw uploadError;
 
+      mediaStage = "Database message save";
       const mediaUrl = supabase.storage.from("post-media").getPublicUrl(path).data.publicUrl;
       const senderName = authUser?.user_metadata?.full_name ||
         authUser?.user_metadata?.name ||
@@ -1256,7 +1258,8 @@ useEffect(() => {
       if (error) throw error;
       setGroupMessages(prev => [...prev, data]);
     } catch (error) {
-      setGroupChatError(error?.message || "Media upload nahi hua.");
+      console.error("Group media error:", mediaStage, error);
+      setGroupChatError(mediaStage + " failed: " + (error?.message || String(error)));
     } finally {
       setGroupMessageSending(false);
     }
