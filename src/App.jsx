@@ -651,6 +651,9 @@ useEffect(() => {
   const [groupMessages, setGroupMessages] = useState([]);
   const [groupMessageDraft, setGroupMessageDraft] = useState("");
   const [groupChatLoading, setGroupChatLoading] = useState(false);
+  const [groupMessageSending, setGroupMessageSending] = useState(false);
+  const [groupChatError, setGroupChatError] = useState("");
+  const groupMediaInputRef = useRef(null);
   const [groupInnerTab, setGroupInnerTab] = useState("chat");
   const [showGroupAdminPanel, setShowGroupAdminPanel] = useState(false);
   const [groupMembers, setGroupMembers] = useState([]);
@@ -1070,7 +1073,7 @@ useEffect(() => {
     setEditGroupName(group.name || "");
     setEditGroupDescription(group.description || "");
     setEditGroupVisibility(group.visibility || "public");
-    setActiveGroupMember(member || (isCreator ? {role:"admin",status:"approved"} : null));
+    setActiveGroupMember(isCreator ? { ...(member || {}), role:"admin", status:"approved" } : member);
 
     const { data, error } = await supabase
       .from("sl_group_messages")
@@ -1175,27 +1178,88 @@ useEffect(() => {
   const sendGroupMessage = async (e) => {
     e.preventDefault();
     const message = groupMessageDraft.trim();
-    if (!message || !canSendGroupMessage) return;
+    if (!message || !canSendGroupMessage || groupMessageSending) return;
 
-    const senderName = authUser?.user_metadata?.full_name ||
-      authUser?.user_metadata?.name ||
-      authUser?.email?.split("@")[0] || "Member";
+    setGroupMessageSending(true);
+    setGroupChatError("");
 
-    const { data, error } = await supabase.from("sl_group_messages")
-      .insert({
-        group_id: activeGroup.id,
-        sender_id: authUser.id,
-        sender_name: senderName,
-        message_text: message
-      }).select().single();
+    try {
+      const senderName = authUser?.user_metadata?.full_name ||
+        authUser?.user_metadata?.name ||
+        authUser?.email?.split("@")[0] || "Member";
 
-    if (error) {
-      setStatusMsg("Message send nahi hua: " + error.message);
+      const { data, error } = await supabase.from("sl_group_messages")
+        .insert({
+          group_id: activeGroup.id,
+          sender_id: authUser.id,
+          sender_name: senderName,
+          message_text: message
+        }).select().single();
+
+      if (error) {
+        setGroupChatError(error.message || "Unknown database error");
+        return;
+      }
+
+      setGroupMessages(prev => [...prev, data]);
+      setGroupMessageDraft("");
+    } catch (error) {
+      setGroupChatError(error?.message || String(error));
+    } finally {
+      setGroupMessageSending(false);
+    }
+  };
+
+  const sendGroupMedia = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+      setGroupChatError("Sirf photo ya video select karein.");
       return;
     }
+    if (file.size > 50 * 1024 * 1024) {
+      setGroupChatError("File 50 MB se chhoti honi chahiye.");
+      return;
+    }
+    if (!canSendGroupMessage || !authUser || !activeGroup || groupMessageSending) return;
 
-    setGroupMessages(prev => [...prev, data]);
-    setGroupMessageDraft("");
+    setGroupMessageSending(true);
+    setGroupChatError("");
+
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `${authUser.id}/groups/${activeGroup.id}/${Date.now()}-${safeName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("post-media")
+        .upload(path, file, { contentType: file.type });
+
+      if (uploadError) throw uploadError;
+
+      const mediaUrl = supabase.storage.from("post-media").getPublicUrl(path).data.publicUrl;
+      const senderName = authUser?.user_metadata?.full_name ||
+        authUser?.user_metadata?.name ||
+        authUser?.email?.split("@")[0] || "Member";
+
+      const { data, error } = await supabase.from("sl_group_messages")
+        .insert({
+          group_id: activeGroup.id,
+          sender_id: authUser.id,
+          sender_name: senderName,
+          message_text: file.name.slice(0, 4000),
+          media_url: mediaUrl,
+          media_type: file.type.startsWith("video/") ? "video" : "image"
+        }).select().single();
+
+      if (error) throw error;
+      setGroupMessages(prev => [...prev, data]);
+    } catch (error) {
+      setGroupChatError(error?.message || "Media upload nahi hua.");
+    } finally {
+      setGroupMessageSending(false);
+    }
   };
 
   const toggleGroupMessages = async () => {
@@ -2454,21 +2518,59 @@ const handleEmailAuth = async (e) => {
                       {groupMessages.map(msg => (
                         <div className={"sl-chat-message " + (msg.sender_id === authUser?.id ? "mine" : "")} key={msg.id}>
                           <strong>{msg.sender_name || "Member"}</strong>
+                          {msg.media_url && msg.media_type === "image" && (
+                            <img
+                              src={msg.media_url}
+                              alt={msg.message_text || "Group photo"}
+                              className="sl-chat-media"
+                              loading="lazy"
+                            />
+                          )}
+                          {msg.media_url && msg.media_type === "video" && (
+                            <video
+                              src={msg.media_url}
+                              className="sl-chat-media"
+                              controls
+                              playsInline
+                              preload="metadata"
+                            />
+                          )}
                           <div>{msg.message_text}</div>
                           <small>{new Date(msg.created_at).toLocaleString()}</small>
                         </div>
                       ))}
                     </div>
+                    {groupChatError && (
+                      <div className="sl-chat-error">Message send nahi hua: {groupChatError}</div>
+                    )}
                     {canSendGroupMessage ? (
-                      <form className="sl-chat-compose" onSubmit={sendGroupMessage}>
+                      <>
                         <input
-                          value={groupMessageDraft}
-                          onChange={e => setGroupMessageDraft(e.target.value)}
-                          placeholder="Write a message..."
-                          maxLength={4000}
+                          ref={groupMediaInputRef}
+                          type="file"
+                          accept="image/*,video/*"
+                          onChange={sendGroupMedia}
+                          style={{display:"none"}}
                         />
-                        <button disabled={!groupMessageDraft.trim()}>Send</button>
-                      </form>
+                        <form className="sl-chat-compose" onSubmit={sendGroupMessage}>
+                          <button
+                            type="button"
+                            className="sl-chat-plus"
+                            title="Photo ya video bhejein"
+                            disabled={groupMessageSending}
+                            onClick={() => groupMediaInputRef.current?.click()}
+                          >+</button>
+                          <input
+                            value={groupMessageDraft}
+                            onChange={e => setGroupMessageDraft(e.target.value)}
+                            placeholder="Write a message..."
+                            maxLength={4000}
+                          />
+                          <button disabled={!groupMessageDraft.trim() || groupMessageSending}>
+                            {groupMessageSending ? "Sending..." : "Send"}
+                          </button>
+                        </form>
+                      </>
                     ) : (
                       <div className="sl-chat-locked">
                         Messages OFF hain. Sirf Owner aur Admin message bhej sakte hain.
@@ -2506,7 +2608,29 @@ const handleEmailAuth = async (e) => {
                           )}
                       </div>
                     ))}
+                  {(isCreator || ["owner", "admin"].includes(activeGroupMember?.role)) && (
+              <div className="sl-admin-control-card">
+                <button type="button" className="sl-admin-control-btn" onClick={() => setShowGroupAdminPanel(v => !v)}>
+                  {showGroupAdminPanel ? "Close Admin Control Panel" : "⚙ Admin Control Panel"}
+                </button>
+                {showGroupAdminPanel && (
+                  <div className="sl-admin-control-content">
+                    <h3>Admin Control Panel</h3>
+                    <div className="sl-admin-control-grid">
+                      <button type="button" onClick={() => { setGroupInnerTab("members"); setShowGroupAdminPanel(false); }}>Manage Members</button>
+                      <button type="button" onClick={() => { setGroupInnerTab("requests"); setShowGroupAdminPanel(false); }}>Join Requests</button>
+                      <button type="button" onClick={toggleGroupMessages}>Message Permissions: {activeGroup.messages_enabled === false ? "Admin Only" : "Everyone"}</button>
+                      <button type="button" disabled>Voice Call — Coming Soon</button>
+                      <button type="button" disabled>Video Call — Coming Soon</button>
+                    </div>
+                    {(isCreator || authUser?.id === activeGroup?.created_by) && (
+                      <button type="button" className="sl-admin-delete-btn" onClick={() => deleteGroup(activeGroup)}>Delete Group</button>
+                    )}
                   </div>
+                )}
+              </div>
+            )}
+            </div>
                 )}
 
                 {groupInnerTab === "requests" && (
@@ -2602,28 +2726,6 @@ const handleEmailAuth = async (e) => {
                         {activeGroup.messages_enabled === false ? "Enable Everyone" : "Admin Only"}
                       </button>
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
-            {(isCreator || ["owner", "admin"].includes(activeGroupMember?.role)) && (
-              <div className="sl-admin-control-card">
-                <button type="button" className="sl-admin-control-btn" onClick={() => setShowGroupAdminPanel(v => !v)}>
-                  {showGroupAdminPanel ? "Close Admin Control Panel" : "⚙ Admin Control Panel"}
-                </button>
-                {showGroupAdminPanel && (
-                  <div className="sl-admin-control-content">
-                    <h3>Admin Control Panel</h3>
-                    <div className="sl-admin-control-grid">
-                      <button type="button" onClick={() => { setGroupInnerTab("members"); setShowGroupAdminPanel(false); }}>Manage Members</button>
-                      <button type="button" onClick={() => { setGroupInnerTab("requests"); setShowGroupAdminPanel(false); }}>Join Requests</button>
-                      <button type="button" onClick={toggleGroupMessages}>Message Permissions: {activeGroup.messages_enabled === false ? "Admin Only" : "Everyone"}</button>
-                      <button type="button" disabled>Voice Call — Coming Soon</button>
-                      <button type="button" disabled>Video Call — Coming Soon</button>
-                    </div>
-                    {(isCreator || authUser?.id === activeGroup?.created_by) && (
-                      <button type="button" className="sl-admin-delete-btn" onClick={() => deleteGroup(activeGroup)}>Delete Group</button>
-                    )}
                   </div>
                 )}
               </div>
