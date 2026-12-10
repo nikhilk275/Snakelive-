@@ -1343,3 +1343,347 @@ body[data-theme="cyber"]::before {
     gap: 7px;
   }
 }
+
+/* SnakeLive Groups - Discord inspired sidebar */
+.sl-groups-page.has-active-group > .sl-groups-list {
+  background: rgba(12, 16, 30, .94);
+  border: 1px solid rgba(139, 92, 246, .32);
+  border-radius: 18px;
+  padding: 14px;
+  box-sizing: border-box;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .25);
+  gap: 12px;
+}
+
+.sl-sidebar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 2px 14px;
+  border-bottom: 1px solid rgba(148, 163, 184, .2);
+  margin-bottom: 3px;
+}
+
+.sl-sidebar-heading strong {
+  font-size: 16px;
+  letter-spacing: .3px;
+}
+
+.sl-sidebar-heading button {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: linear-gradient(135deg, #8b5cf6, #2563eb);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sl-groups-page.has-active-group .sl-group-card {
+  border: 1px solid rgba(148, 163, 184, .2);
+  border-radius: 13px;
+  padding: 13px;
+  background: rgba(30, 41, 59, .62);
+  transition: border-color .2s, transform .2s;
+}
+
+.sl-groups-page.has-active-group .sl-group-card:active {
+  transform: scale(.985);
+  border-color: rgba(139, 92, 246, .7);
+}
+
+.sl-groups-page.has-active-group .sl-chat-room {
+  border: 1px solid rgba(139, 92, 246, .3);
+  border-radius: 18px;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, .28);
+}
+
+@media (min-width: 761px) {
+  .sl-groups-page.has-active-group > .sl-groups-list {
+    flex-basis: 300px;
+    min-width: 260px;
+    max-width: 360px;
+  }
+}
+
+@media (max-width: 760px) {
+  .sl-groups-page.has-active-group > .sl-chat-room {
+    border-radius: 0;
+  }
+}
+
+/* SnakeLive Groups - modern chat polish */
+.sl-chat-header {
+  background: linear-gradient(110deg, #17132e, #10243d, #102e40);
+  border-bottom: 1px solid rgba(139, 92, 246, .3);
+}
+
+.sl-chat-header button {
+  border: 1px solid rgba(167, 139, 250, .3);
+  border-radius: 11px;
+  background: rgba(109, 72, 190, .25);
+  color: #e9ddff;
+}
+
+.sl-chat-messages {
+  gap: 13px;
+  padding: 18px;
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(124, 58, 237, .13), transparent 48%),
+    radial-gradient(ellipse at 90% 100%, rgba(14, 165, 233, .10), transparent 45%),
+    #080f1c;
+}
+
+.sl-chat-message {
+  padding: 11px 14px;
+  border-radius: 15px 15px 15px 5px;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .15);
+}
+
+.sl-chat-message.mine {
+  border-radius: 15px 15px 5px 15px;
+  background: linear-gradient(135deg, #104735, #145b50);
+  border-color: rgba(52, 211, 153, .25);
+}
+
+.sl-chat-message strong {
+  color: #a78bfa;
+  margin-bottom: 4px;
+}
+
+.sl-chat-message img,
+.sl-chat-message video {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  max-height: 360px;
+  margin-top: 9px;
+  border-radius: 12px;
+  object-fit: contain;
+  background: #050914;
+}
+
+.sl-chat-compose {
+  gap: 10px;
+  padding: 12px;
+  background: linear-gradient(90deg, #111329, #102238);
+  border-top: 1px solid rgba(139, 92, 246, .25);
+}
+
+.sl-chat-compose input {
+  border-radius: 14px;
+  padding: 12px 15px;
+  outline: none;
+}
+
+.sl-chat-compose input:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, .13);
+}
+
+.sl-chat-compose button {
+  border-radius: 12px;
+  background: linear-gradient(135deg, #8b5cf6, #2563eb);
+  color: white;
+  min-width: 44px;
+}
+
+.sl-chat-compose .sl-chat-plus {
+  width: 46px;
+  min-width: 46px;
+  height: 44px;
+  border-radius: 14px;
+  font-size: 23px;
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  box-shadow: 0 5px 16px rgba(99, 102, 241, .25);
+}
+
+@media (max-width: 760px) {
+  .sl-chat-messages {
+    padding: 13px;
+  }
+
+  .sl-chat-message {
+    max-width: 90%;
+  }
+}
+
+/* SnakeLive Personal Group Themes */
+.sl-personal-theme {
+  padding: 16px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(139, 92, 246, .3);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, .7);
+}
+
+.sl-personal-theme h3,
+.sl-custom-theme h4 {
+  margin-top: 0;
+}
+
+.sl-theme-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.sl-theme-preset {
+  min-height: 62px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  color: white;
+  font-weight: 800;
+  text-shadow: 0 1px 4px #000;
+  cursor: pointer;
+}
+
+.sl-theme-preset.selected {
+  border-color: white;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, .3);
+}
+
+.sl-custom-theme {
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, .65);
+}
+
+.sl-theme-color-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.sl-theme-color-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sl-theme-color-row input[type="color"] {
+  width: 100%;
+  height: 48px;
+  padding: 3px;
+  border: 1px solid rgba(148, 163, 184, .35);
+  border-radius: 9px;
+  background: #111827;
+  cursor: pointer;
+}
+
+.sl-theme-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 16px;
+  border: 2px solid;
+  border-radius: 14px;
+  color: white;
+}
+
+.sl-theme-preview-message {
+  width: fit-content;
+  max-width: 90%;
+  padding: 11px 14px;
+  border-radius: 13px 13px 13px 4px;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sl-theme-preview-message.mine {
+  align-self: flex-end;
+  border-radius: 13px 13px 4px 13px;
+}
+
+.sl-save-personal-theme {
+  width: 100%;
+  margin-top: 14px;
+  padding: 13px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #8b5cf6, #2563eb);
+  color: white;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sl-chat-room {
+  border-color: var(--group-theme-primary, #8b5cf6);
+}
+
+.sl-chat-header {
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--group-theme-primary, #8b5cf6) 35%, #101e34),
+    color-mix(in srgb, var(--group-theme-accent, #2563eb) 35%, #102b40)
+  );
+}
+
+.sl-chat-message.mine {
+  background: linear-gradient(
+    135deg,
+    var(--group-theme-primary, #8b5cf6),
+    var(--group-theme-accent, #2563eb)
+  );
+}
+
+.sl-group-tabs button.active,
+.sl-chat-compose button {
+  background: var(--group-theme-primary, #8b5cf6);
+}
+
+@media (max-width: 480px) {
+  .sl-theme-presets {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* SnakeLive personal theme - complete chat and sidebar accents */
+.sl-groups-page.has-active-group > .sl-groups-list {
+  border-color: color-mix(in srgb, var(--group-theme-primary, #8b5cf6) 55%, transparent);
+  background: color-mix(in srgb, var(--group-theme-primary, #8b5cf6) 9%, #0c101e);
+}
+.sl-groups-page.has-active-group .sl-group-card:focus-within,
+.sl-groups-page.has-active-group .sl-group-card:hover {
+  border-color: var(--group-theme-primary, #8b5cf6);
+}
+.sl-sidebar-heading button,
+.sl-save-personal-theme {
+  background: linear-gradient(135deg, var(--group-theme-primary, #8b5cf6), var(--group-theme-accent, #2563eb));
+}
+.sl-chat-header {
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--group-theme-primary, #8b5cf6) 38%, #101329),
+    color-mix(in srgb, var(--group-theme-accent, #2563eb) 38%, #102238)
+  );
+}
+.sl-chat-header button {
+  border-color: color-mix(in srgb, var(--group-theme-primary, #8b5cf6) 55%, transparent);
+}
+.sl-chat-message.mine {
+  background: linear-gradient(135deg, var(--group-theme-primary, #8b5cf6), var(--group-theme-accent, #2563eb));
+  border-color: color-mix(in srgb, var(--group-theme-primary, #8b5cf6) 60%, transparent);
+}
+.sl-group-tabs button.active,
+.sl-chat-compose button {
+  background: linear-gradient(135deg, var(--group-theme-primary, #8b5cf6), var(--group-theme-accent, #2563eb));
+}
+.sl-chat-compose input:focus {
+  border-color: var(--group-theme-primary, #8b5cf6);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--group-theme-primary, #8b5cf6) 18%, transparent);
+}
+.sl-personal-theme {
+  border-color: color-mix(in srgb, var(--group-theme-primary, #8b5cf6) 50%, transparent);
+}

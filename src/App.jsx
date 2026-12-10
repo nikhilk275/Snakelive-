@@ -656,6 +656,37 @@ useEffect(() => {
   const [groupChatError, setGroupChatError] = useState("");
   const groupMediaInputRef = useRef(null);
   const [groupInnerTab, setGroupInnerTab] = useState("chat");
+  const [groupTheme, setGroupTheme] = useState("neon-purple");
+  const [groupThemePrimary, setGroupThemePrimary] = useState("#8b5cf6");
+  const [groupThemeAccent, setGroupThemeAccent] = useState("#2563eb");
+  const [groupThemeSaved, setGroupThemeSaved] = useState(false);
+  const [groupThemeOwnerId, setGroupThemeOwnerId] = useState(null);
+
+  useEffect(() => {
+    setGroupThemeOwnerId(null);
+    setGroupTheme("neon-purple");
+    setGroupThemePrimary("#8b5cf6");
+    setGroupThemeAccent("#2563eb");
+    setGroupThemeSaved(false);
+
+    if (!authUser?.id) return;
+
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem("snakelive_group_theme_" + authUser.id) || "null"
+      );
+      if (saved) {
+        setGroupTheme(saved.name || "custom");
+        setGroupThemePrimary(saved.primary || "#8b5cf6");
+        setGroupThemeAccent(saved.accent || "#2563eb");
+        setGroupThemeSaved(true);
+      }
+    } catch (error) {
+      console.warn("Could not load personal group theme", error);
+    }
+
+    setGroupThemeOwnerId(authUser.id);
+  }, [authUser?.id]);
   const [showGroupAdminPanel, setShowGroupAdminPanel] = useState(false);
   const [groupMembers, setGroupMembers] = useState([]);
   const [joinedGroupIds, setJoinedGroupIds] = useState([]);
@@ -2510,7 +2541,15 @@ const handleEmailAuth = async (e) => {
 
 
             {activeGroup && (
-              <div className="sl-chat-room" onTouchStart={handleGroupTouchStart} onTouchEnd={handleGroupTouchEnd}>
+              <div
+                className="sl-chat-room"
+                style={{
+                  "--group-theme-primary": groupThemeOwnerId === authUser?.id ? groupThemePrimary : "#8b5cf6",
+                  "--group-theme-accent": groupThemeOwnerId === authUser?.id ? groupThemeAccent : "#2563eb"
+                }}
+                onTouchStart={handleGroupTouchStart}
+                onTouchEnd={handleGroupTouchEnd}
+              >
                 <div className="sl-chat-header">
                   <button type="button" onClick={() => {
                     setActiveGroup(null);
@@ -2699,6 +2738,95 @@ const handleEmailAuth = async (e) => {
 
                 {groupInnerTab === "settings" && (
                   <div className="sl-group-panel">
+                    <section className="sl-personal-theme">
+                      <h3>🎨 Personal Group Theme</h3>
+                      <p className="meta">Ye theme sirf aapko dikhegi. Doosre members ka design change nahi hoga.</p>
+
+                      <div className="sl-theme-presets">
+                        {[
+                          ["neon-purple", "Neon Purple", "#8b5cf6", "#2563eb"],
+                          ["matrix-green", "Matrix Green", "#16a34a", "#22c55e"],
+                          ["crimson-red", "Crimson Red", "#dc2626", "#991b1b"],
+                          ["ice-blue", "Ice Blue", "#0ea5e9", "#2563eb"],
+                          ["galaxy", "Galaxy", "#9333ea", "#ec4899"],
+                          ["stealth-black", "Stealth Black", "#475569", "#111827"]
+                        ].map(([id, name, primary, accent]) => (
+                          <button
+                            type="button"
+                            key={id}
+                            className={"sl-theme-preset " + (groupTheme === id ? "selected" : "")}
+                            style={{background: `linear-gradient(135deg, ${primary}, ${accent})`}}
+                            onClick={() => {
+                              setGroupTheme(id);
+                              setGroupThemePrimary(primary);
+                              setGroupThemeAccent(accent);
+                              setGroupThemeSaved(false);
+                            }}
+                          >
+                            {name}
+                            {groupTheme === id && <span>✓</span>}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="sl-custom-theme">
+                        <h4>🌈 Custom Theme</h4>
+                        <div className="sl-theme-color-row">
+                          <label>Primary Color
+                            <input type="color" value={groupThemePrimary} onChange={e => {
+                              setGroupTheme("custom");
+                              setGroupThemePrimary(e.target.value);
+                              setGroupThemeSaved(false);
+                            }} />
+                          </label>
+                          <label>Accent Color
+                            <input type="color" value={groupThemeAccent} onChange={e => {
+                              setGroupTheme("custom");
+                              setGroupThemeAccent(e.target.value);
+                              setGroupThemeSaved(false);
+                            }} />
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="sl-theme-preview" style={{
+                        background: `linear-gradient(135deg, ${groupThemePrimary}33, ${groupThemeAccent}55, #080f1c)`,
+                        borderColor: groupThemePrimary
+                      }}>
+                        <strong>Live Preview · SnakeLive</strong>
+                        <div className="sl-theme-preview-message" style={{background: groupThemePrimary}}>
+                          Your group theme looks great!
+                        </div>
+                        <div className="sl-theme-preview-message mine" style={{background: groupThemeAccent}}>
+                          This is your message.
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="sl-save-personal-theme"
+                        onClick={() => {
+                          if (!authUser?.id) return;
+                          try {
+                            localStorage.setItem(
+                              "snakelive_group_theme_" + authUser.id,
+                              JSON.stringify({
+                                name: groupTheme,
+                                primary: groupThemePrimary,
+                                accent: groupThemeAccent
+                              })
+                            );
+                            setGroupThemeSaved(true);
+                          } catch (error) {
+                            console.error("Could not save personal theme", error);
+                            setGroupThemeSaved(false);
+                          }
+                        }}
+                      >
+                        {groupThemeSaved ? "✓ Theme Saved" : "Save Theme"}
+                      </button>
+                    </section>
+
                     <h3>Group Settings</h3>
                     <p><strong>Your role:</strong> {isCreator ? "Creator" : (activeGroupMember?.role || "Member")}</p>
 
@@ -2766,6 +2894,20 @@ const handleEmailAuth = async (e) => {
               </div>
             )}
             <div className="sl-groups-list">
+              {activeGroup && (
+                <div className="sl-sidebar-heading">
+                  <div>
+                    <strong>SnakeLive Groups</strong>
+                    <div className="meta">Your communities</div>
+                  </div>
+                  <button type="button" onClick={() => {
+                    setActiveGroup(null);
+                    setGroupInnerTab("chat");
+                    setGroupMembers([]);
+                    setShowCreateGroup(true);
+                  }}>+ Create Group</button>
+                </div>
+              )}
               {groups.filter(g => g.status === "approved" && (authUser || g.visibility === "public")).sort((a,b) => { const creatorId = "834579b6-1d26-4a23-8096-0c485fe90385"; const priority = Number(b.created_by === creatorId) - Number(a.created_by === creatorId); return priority || new Date(b.created_at) - new Date(a.created_at); }).map(group => (
                 <article className="card sl-group-card" key={group.id}>
                   <div className="sl-group-card-top">
