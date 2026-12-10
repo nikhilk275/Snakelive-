@@ -619,6 +619,9 @@ useEffect(() => {
   }, []);
   const [shareCounts, setShareCounts] = useState({});
   const [groups, setGroups] = useState([]);
+  const [groupMemberCounts, setGroupMemberCounts] = useState({});
+  const [groupSearch, setGroupSearch] = useState("");
+  const [groupFilter, setGroupFilter] = useState("all");
   const [groupLoadDebug, setGroupLoadDebug] = useState("Groups abhi load nahi hue.");
   const [groupName, setGroupName] = useState("");
   const [groupDescription, setGroupDescription] = useState("");
@@ -631,22 +634,30 @@ useEffect(() => {
   const [showCreateGroup, setShowCreateGroup] = useState(false);
   const [activeGroup, setActiveGroup] = useState(null);
   const [activeGroupMember, setActiveGroupMember] = useState(null);
-  const groupSwipeStartX = useRef(null);
+  const groupSwipeStart = useRef(null);
 
   const handleGroupTouchStart = (e) => {
-    groupSwipeStartX.current = e.touches[0].clientX;
+    const touch = e.touches?.[0];
+    groupSwipeStart.current = touch
+      ? { x: touch.clientX, y: touch.clientY }
+      : null;
   };
 
   const handleGroupTouchEnd = (e) => {
-    if (groupSwipeStartX.current === null) return;
-    const distance = e.changedTouches[0].clientX - groupSwipeStartX.current;
-    if (groupSwipeStartX.current < 35 && distance > 90 && activeGroup) {
+    const start = groupSwipeStart.current;
+    groupSwipeStart.current = null;
+    const touch = e.changedTouches?.[0];
+    if (!start || !touch || !activeGroup) return;
+
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+
+    if (start.x < 35 && dx > 90 && Math.abs(dx) > Math.abs(dy) * 1.5) {
       setActiveGroup(null);
       setGroupInnerTab("chat");
       setGroupMembers([]);
       setShowGroupAdminPanel(false);
     }
-    groupSwipeStartX.current = null;
   };
 
   const [groupMessages, setGroupMessages] = useState([]);
@@ -661,6 +672,40 @@ useEffect(() => {
   const [groupThemeAccent, setGroupThemeAccent] = useState("#2563eb");
   const [groupThemeSaved, setGroupThemeSaved] = useState(false);
   const [groupThemeOwnerId, setGroupThemeOwnerId] = useState(null);
+  const [showGroupWelcome, setShowGroupWelcome] = useState(false);
+
+  useEffect(() => {
+    if (!activeGroup?.id) {
+      setShowGroupWelcome(false);
+      return;
+    }
+
+    const storageKey = "snakelive_group_welcome_seen";
+    const groupId = String(activeGroup.id);
+    let seen = [];
+
+    try {
+      seen = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    } catch {
+      seen = [];
+    }
+
+    if (seen.includes(groupId)) {
+      setShowGroupWelcome(false);
+      return;
+    }
+
+    setShowGroupWelcome(true);
+
+    try {
+      localStorage.setItem(storageKey, JSON.stringify([...seen, groupId]));
+    } catch (error) {
+      console.warn("Welcome banner preference could not be saved", error);
+    }
+
+    const timer = setTimeout(() => setShowGroupWelcome(false), 6500);
+    return () => clearTimeout(timer);
+  }, [activeGroup?.id]);
 
   useEffect(() => {
     setGroupThemeOwnerId(null);
@@ -924,6 +969,30 @@ useEffect(() => {
 
       const rows = data || [];
       setGroups(rows);
+      const approvedGroupIds = rows
+        .filter(g => g.status === "approved")
+        .map(g => g.id);
+
+      if (approvedGroupIds.length) {
+        const { data: memberRows, error: countError } = await supabase
+          .from("sl_group_members")
+          .select("group_id")
+          .in("group_id", approvedGroupIds)
+          .eq("status", "approved");
+
+        if (!countError) {
+          const counts = {};
+          (memberRows || []).forEach(member => {
+            const id = String(member.group_id);
+            counts[id] = (counts[id] || 0) + 1;
+          });
+          setGroupMemberCounts(counts);
+        } else {
+          setGroupMemberCounts({});
+        }
+      } else {
+        setGroupMemberCounts({});
+      }
       if (authUser?.id) {
         const { data: mine } = await supabase.from("sl_group_members")
           .select("group_id").eq("user_id", authUser.id).eq("status", "approved");
@@ -1081,6 +1150,32 @@ useEffect(() => {
     setStatusMsg("Group details successfully update ho gayi.");
   };
 
+  const enrichGroupMessages = async (messages) => {
+    const list = messages || [];
+    const ids = [...new Set(list.map(m => m.sender_id).filter(Boolean))];
+    if (!ids.length) return list;
+
+    try {
+      const { data: profiles } = await supabase
+        .from("user_profiles")
+        .select("id,display_name,avatar_url")
+        .in("id", ids);
+
+      const profileMap = Object.fromEntries(
+        (profiles || []).map(p => [p.id, p])
+      );
+
+      return list.map(msg => ({
+        ...msg,
+        sender_name: profileMap[msg.sender_id]?.display_name || msg.sender_name || "Member",
+        sender_avatar_url: profileMap[msg.sender_id]?.avatar_url || ""
+      }));
+    } catch (error) {
+      console.warn("Message profile lookup failed", error);
+      return list;
+    }
+  };
+
   const openGroupChat = async (group) => {
     if (!authUser) {
       setStatusMsg("Chat ke liye login karein.");
@@ -1119,7 +1214,7 @@ useEffect(() => {
       setStatusMsg("Messages load nahi hue: " + error.message);
       return;
     }
-    setGroupMessages(data || []);
+    setGroupMessages(await enrichGroupMessages(data || []));
   };
 
 
@@ -1233,7 +1328,8 @@ useEffect(() => {
         return;
       }
 
-      setGroupMessages(prev => [...prev, data]);
+      const [enrichedMessage] = await enrichGroupMessages([data]);
+    setGroupMessages(prev => [...prev, enrichedMessage]);
       setGroupMessageDraft("");
     } catch (error) {
       setGroupChatError(error?.message || String(error));
@@ -1362,10 +1458,11 @@ useEffect(() => {
         schema:"public",
         table:"sl_group_messages",
         filter:"group_id=eq." + activeGroup.id
-      }, payload => {
+      }, async payload => {
+        const [enrichedMessage] = await enrichGroupMessages([payload.new]);
         setGroupMessages(prev =>
-          prev.some(m => String(m.id) === String(payload.new.id))
-            ? prev : [...prev, payload.new]
+          prev.some(m => String(m.id) === String(enrichedMessage.id))
+            ? prev : [...prev, enrichedMessage]
         );
       }).subscribe();
 
@@ -2555,7 +2652,7 @@ const handleEmailAuth = async (e) => {
                     setActiveGroup(null);
                     setGroupInnerTab("chat");
                     setGroupMembers([]);
-                  }}>← Back</button>
+                  }}>←</button>
                   <div>
                     <strong>{activeGroup.name}</strong>
                     <div className="meta">
@@ -2585,13 +2682,43 @@ const handleEmailAuth = async (e) => {
 
                 {groupInnerTab === "chat" && (
                   <>
+                    {showGroupWelcome && (
+                      <div className="sl-chat-welcome">
+                        <span className="sl-chat-welcome-icon">✦</span>
+                        <div className="sl-chat-welcome-copy">
+                          <strong>Welcome to {activeGroup.name}</strong>
+                          <p>Yahan group ki baatein, photos aur videos share karein.</p>
+                          <div className="sl-chat-welcome-decor" aria-hidden="true">
+                            <span>✧</span><span>♡</span><span>▧</span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="sl-chat-welcome-close"
+                          onClick={() => setShowGroupWelcome(false)}
+                          aria-label="Close welcome banner"
+                        >×</button>
+                      </div>
+                    )}
                     <div className="sl-chat-messages">
                       {groupChatLoading && <p>Loading messages...</p>}
                       {!groupChatLoading && groupMessages.length === 0 &&
                         <p className="meta">Abhi koi message nahi hai.</p>}
                       {groupMessages.map(msg => (
                         <div className={"sl-chat-message " + (msg.sender_id === authUser?.id ? "mine" : "")} key={msg.id}>
-                          <strong>{msg.sender_name || "Member"}</strong>
+                          <div className="sl-chat-author">
+                            <button
+                              type="button"
+                              className="sl-chat-author-avatar"
+                              onClick={() => msg.sender_id && openPublicProfile(msg.sender_id)}
+                              aria-label={"View " + (msg.sender_name || "Member") + " profile"}
+                            >
+                              {msg.sender_avatar_url
+                                ? <img src={msg.sender_avatar_url} alt="" referrerPolicy="no-referrer" />
+                                : String(msg.sender_name || "M").trim().charAt(0).toUpperCase()}
+                            </button>
+                            <strong>{msg.sender_name || "Member"}</strong>
+                          </div>
                           {msg.media_url && msg.media_type === "image" && (
                             <img
                               src={msg.media_url}
@@ -2908,15 +3035,58 @@ const handleEmailAuth = async (e) => {
                   }}>+ Create Group</button>
                 </div>
               )}
-              {groups.filter(g => g.status === "approved" && (authUser || g.visibility === "public")).sort((a,b) => { const creatorId = "834579b6-1d26-4a23-8096-0c485fe90385"; const priority = Number(b.created_by === creatorId) - Number(a.created_by === creatorId); return priority || new Date(b.created_at) - new Date(a.created_at); }).map(group => (
-                <article className="card sl-group-card" key={group.id}>
-                  <div className="sl-group-card-top">
-                    <div>
+              <div className="sl-group-discovery">
+                <input
+                  type="search"
+                  value={groupSearch}
+                  onChange={e => setGroupSearch(e.target.value)}
+                  placeholder="Search groups..."
+                  aria-label="Search groups"
+                />
+                <div className="sl-group-filter-row">
+                  {[
+                    ["all", "All Groups"],
+                    ["public", "🌐 Public"],
+                    ["private", "🔒 Private"]
+                  ].map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={groupFilter === value ? "active" : ""}
+                      aria-pressed={groupFilter === value}
+                      onClick={() => setGroupFilter(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {groups.filter(g =>
+                g.status === "approved" &&
+                (authUser || g.visibility === "public") &&
+                (groupFilter === "all" || g.visibility === groupFilter) &&
+                String(g.name || "").toLowerCase().includes(groupSearch.trim().toLowerCase())
+              ).sort((a,b) => { const creatorId = "834579b6-1d26-4a23-8096-0c485fe90385"; const priority = Number(b.created_by === creatorId) - Number(a.created_by === creatorId); return priority || new Date(b.created_at) - new Date(a.created_at); }).map(group => (
+                <article className={"card sl-group-card " + (String(activeGroup?.id) === String(group.id) ? "is-selected" : "")} key={group.id}>
+                  <div className="sl-group-card-top sl-group-card-premium-top">
+                    <div className="sl-group-avatar" aria-hidden="true">
+                      {String(group.name || "G").trim().charAt(0).toUpperCase()}
+                    </div>
+                    <div className="sl-group-card-heading">
                       <strong>{group.name}</strong>
-                      <div className="meta">{group.visibility === "private" ? "🔒 Private Group" : "🌐 Public Group"}</div>
+                      <div className="sl-group-card-meta">
+                        <span className={"sl-group-privacy " + (group.visibility === "private" ? "private" : "public")}>
+                          {group.visibility === "private" ? "🔒 Private" : "🌐 Public"}
+                        </span>
+                        {groupMemberCounts[String(group.id)] !== undefined && (
+                          <span className="sl-group-member-count">
+                            <span aria-hidden="true">👥</span> {groupMemberCounts[String(group.id)]} members
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                  <p>{group.description || "Welcome to this SnakeLive community."}</p>
+                  <p className="sl-group-card-description">{group.description || "Welcome to this SnakeLive community."}</p>
                   {joinedPopup && joinedGroupIds.includes(String(group.id)) && (
                     <div className="sl-group-joined-popup">{joinedPopup}</div>
                   )}
@@ -2929,7 +3099,12 @@ const handleEmailAuth = async (e) => {
                   {!authUser && <button type="button" onClick={() => joinGroup(group)}>Login to Join</button>}
                 </article>
               ))}
-              {groups.filter(g => g.status === "approved" && (authUser || g.visibility === "public")).length === 0 && (
+              {groups.filter(g =>
+                g.status === "approved" &&
+                (authUser || g.visibility === "public") &&
+                (groupFilter === "all" || g.visibility === groupFilter) &&
+                String(g.name || "").toLowerCase().includes(groupSearch.trim().toLowerCase())
+              ).length === 0 && (
                 <div className="card meta">Abhi koi approved group nahi hai. Pehla group create karein!</div>
               )}
             </div>
@@ -2981,6 +3156,9 @@ const handleEmailAuth = async (e) => {
                         {id:"blue",name:"Blue Glow",icon:"💙",image:"https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=600"},
                         {id:"green",name:"Green Matrix",icon:"💚",image:"https://images.unsplash.com/photo-1518770660439-4636190af475?w=600"},
                         {id:"sunset",name:"Sunset Glow",icon:"🌅",image:"https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=600"},
+                        {id:"galaxy",name:"SnakeLive Galaxy",icon:"🌌",image:"https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=600"},
+                        {id:"midnight",name:"Midnight Discord",icon:"🌙",image:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=600"},
+                        {id:"neonspace",name:"Neon Space",icon:"💜",image:"https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?w=600"},
                         {id:"rose",name:"Rose Pink",icon:"💗",image:"https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=600"}
                       ].map(theme => (
                         <button type="button" key={theme.id}
@@ -3015,7 +3193,7 @@ const handleEmailAuth = async (e) => {
                       <strong style={{ display: "block" }}>Hello, {renderVal(displayName)}!</strong>
                       <div className="meta">{renderVal(authUser.email || authUser.user_metadata?.email || "Google User")}</div>
                     </div>
-                    <button className="btn" type="button" onClick={handleLogout}>Logout</button>
+
                   </div>
 
 
@@ -3042,7 +3220,7 @@ const handleEmailAuth = async (e) => {
                     </div>
                       <div><strong>{renderVal(displayName)}</strong><div className="meta">{renderVal(authUser.email || "Member")}</div></div>
                     </div>
-                    
+
                     <div style={{ display: "flex", justifyContent: "space-around", textAlign: "center", margin: "16px 0" }}>
                       <div><strong>{posts.filter(p => p.user_id === authUser.id).length}</strong><div className="meta">Posts</div></div>
                       <button type="button" onClick={() => setShowFollowersList(v => !v)} aria-expanded={showFollowersList} style={{ border: 0, background: "transparent", color: "inherit", cursor: "pointer", textAlign: "center", padding: 4 }}>
@@ -3205,7 +3383,7 @@ const handleEmailAuth = async (e) => {
                   )}
                 </div>
               )}
-            
+
               </section>
               <section className="card account-settings-dashboard">
               <div style={{ marginTop: 14, border: "1px solid rgba(148,163,184,0.25)", borderRadius: 12, overflow: "hidden" }}>
@@ -3233,7 +3411,7 @@ const handleEmailAuth = async (e) => {
       </nav>
       </>
 
-      
+
 
 
 {isCreator && creatorTrack?.ytEmbedUrl && (
@@ -3441,7 +3619,7 @@ const handleEmailAuth = async (e) => {
               fontWeight: 700,
               cursor: "pointer",
               flexShrink: 0,
-            
+
               display: hideListenButton ? "none" : "inline-flex",}}
           >
             {listenerPlaying ? "⏸ Pause" : "▶ Listen Live"}
