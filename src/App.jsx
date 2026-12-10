@@ -643,6 +643,18 @@ useEffect(() => {
       : null;
   };
 
+  const handleGroupTouchMove = (e) => {
+    const start = groupSwipeStart.current;
+    const touch = e.touches?.[0];
+    if (!start || !touch || !activeGroup) return;
+
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (start.x < 45 && dx > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      e.preventDefault();
+    }
+  };
+
   const handleGroupTouchEnd = (e) => {
     const start = groupSwipeStart.current;
     groupSwipeStart.current = null;
@@ -652,7 +664,7 @@ useEffect(() => {
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
 
-    if (start.x < 35 && dx > 90 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    if (start.x < 45 && dx > 80 && Math.abs(dx) > Math.abs(dy) * 1.3) {
       setActiveGroup(null);
       setGroupInnerTab("chat");
       setGroupMembers([]);
@@ -2645,39 +2657,41 @@ const handleEmailAuth = async (e) => {
                   "--group-theme-accent": groupThemeOwnerId === authUser?.id ? groupThemeAccent : "#2563eb"
                 }}
                 onTouchStart={handleGroupTouchStart}
+                onTouchMove={handleGroupTouchMove}
                 onTouchEnd={handleGroupTouchEnd}
               >
                 <div className="sl-chat-header">
-                  <button type="button" onClick={() => {
+                  <button type="button" aria-label="Back to groups" onClick={() => {
                     setActiveGroup(null);
                     setGroupInnerTab("chat");
                     setGroupMembers([]);
                   }}>←</button>
-                  <div>
+                  <div className="sl-chat-group-identity">
                     <strong>{activeGroup.name}</strong>
                     <div className="meta">
                       {activeGroup.visibility === "private" ? "Private Group" : "Public Group"}
                     </div>
                   </div>
-                  <span className="meta">
+                  <div className="sl-group-header-actions">
+                    {[
+                      ["chat", "💬", "Chat"],
+                      ["members", "👥", "Members"],
+                      ["requests", "📩", "Requests"],
+                      ["settings", "⚙️", "Settings"]
+                    ].map(([key, icon, label]) => (
+                      <button
+                        type="button"
+                        key={key}
+                        title={label}
+                        aria-label={label}
+                        className={groupInnerTab === key ? "active" : ""}
+                        onClick={() => setGroupInnerTab(key)}
+                      >{icon}</button>
+                    ))}
+                  </div>
+                  <span className="meta sl-chat-permission">
                     {activeGroup.messages_enabled === false ? "Admin Only" : "Everyone"}
                   </span>
-                </div>
-
-                <div className="sl-group-tabs">
-                  {[
-                    ["chat", "💬 Chat"],
-                    ["members", "👥 Members"],
-                    ["requests", "📩 Requests"],
-                    ["settings", "⚙️ Settings"]
-                  ].map(([key, label]) => (
-                    <button
-                      type="button"
-                      key={key}
-                      className={groupInnerTab === key ? "active" : ""}
-                      onClick={() => setGroupInnerTab(key)}
-                    >{label}</button>
-                  ))}
                 </div>
 
                 {groupInnerTab === "chat" && (
