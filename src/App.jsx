@@ -650,7 +650,7 @@ useEffect(() => {
 
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
-    if (start.x < 45 && dx > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    if (start.x < 120 && dx > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
       e.preventDefault();
     }
   };
@@ -664,7 +664,7 @@ useEffect(() => {
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
 
-    if (start.x < 45 && dx > 80 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+    if (start.x < 120 && dx > 80 && Math.abs(dx) > Math.abs(dy) * 1.3) {
       setActiveGroup(null);
       setGroupInnerTab("chat");
       setGroupMembers([]);

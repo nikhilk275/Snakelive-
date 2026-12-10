@@ -2724,3 +2724,47 @@ body[data-theme="neonspace"] { --theme-bg:#08051a; --theme-card:#17102e; --theme
     display: none;
   }
 }
+
+
+/* Targeted Groups fixes: preserve existing theme and components */
+@media (min-width: 761px) and (orientation: landscape) {
+  body:has(.sl-groups-page.has-active-group) > #root main.container {
+    height: 100dvh !important;
+    padding: 0 !important;
+  }
+
+  .sl-groups-page.has-active-group {
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    gap: 0 !important;
+  }
+
+  .sl-groups-page.has-active-group > .sl-chat-room {
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    touch-action: pan-y;
+  }
+
+  .sl-chat-header {
+    min-height: 46px !important;
+    padding: 4px 10px !important;
+    gap: 8px !important;
+  }
+
+  .sl-chat-header > button {
+    min-height: 30px !important;
+    height: 30px !important;
+    padding: 3px 9px !important;
+    line-height: 1 !important;
+  }
+
+  .sl-group-header-actions button {
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    font-size: 15px !important;
+  }
+}
