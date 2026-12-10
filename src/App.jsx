@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import * as tus from 'tus-js-client';
 import { Heart, MessageCircle, Share2, Bookmark } from 'lucide-react';
 import { supabase } from "./supabaseClient";
 import "./index.css";
@@ -1233,11 +1234,38 @@ useEffect(() => {
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const path = `${authUser.id}/groups/${activeGroup.id}/${Date.now()}-${safeName}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from("post-media")
-        .upload(path, file, { contentType: file.type });
+      if (file.type.startsWith("video/")) {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        const accessToken = sessionData?.session?.access_token;
+        if (!accessToken) throw new Error("Login session expire ho gayi. Dobara login karein.");
 
-      if (uploadError) throw uploadError;
+        await new Promise((resolve, reject) => {
+          const upload = new tus.Upload(file, {
+            endpoint: `${supabase.supabaseUrl}/storage/v1/upload/resumable`,
+            retryDelays: [0, 1000, 3000, 5000, 10000],
+            chunkSize: 6 * 1024 * 1024,
+            headers: {
+              authorization: `Bearer ${accessToken}`,
+              apikey: supabase.supabaseKey
+            },
+            metadata: {
+              bucketName: "post-media",
+              objectName: path,
+              contentType: file.type,
+              cacheControl: "3600"
+            },
+            onError: reject,
+            onSuccess: resolve
+          });
+          upload.start();
+        });
+      } else {
+        const { error: uploadError } = await supabase.storage
+          .from("post-media")
+          .upload(path, file, { contentType: file.type });
+        if (uploadError) throw uploadError;
+      }
 
       mediaStage = "Database message save";
       const mediaUrl = supabase.storage.from("post-media").getPublicUrl(path).data.publicUrl;
@@ -1902,6 +1930,10 @@ const handleEmailAuth = async (e) => {
   const feedTabs = ["home", "live", "notices", "groups", "account"];
   const handleFeedTouchStart = (e) => {
     const target = e.target;
+    if (target?.closest?.(".sl-chat-room")) {
+      feedTouchStart.current = null;
+      return;
+    }
     if (!target || !target.closest ||
         target.closest("input, textarea, button, a, label, video, audio, select, [contenteditable='true']")) {
       feedTouchStart.current = null;
