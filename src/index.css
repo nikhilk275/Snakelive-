@@ -1826,6 +1826,13 @@ body[data-theme="cyber"]::before {
     border-radius: 14px;
   }
 
+  .sl-groups-page.has-active-group > .sl-chat-room .sl-chat-messages,
+  .sl-groups-page.has-active-group > .sl-chat-room .sl-group-panel {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
   .sl-chat-messages,
   .sl-group-panel {
     min-height: 0;
