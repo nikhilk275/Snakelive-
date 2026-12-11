@@ -2768,3 +2768,23 @@ body[data-theme="neonspace"] { --theme-bg:#08051a; --theme-card:#17102e; --theme
     font-size: 15px !important;
   }
 }
+
+
+/* SnakeLive: compact landscape group cards */
+@media (orientation: landscape) and (min-width: 761px) {
+  .sl-groups-list {
+    gap: 0 !important;
+  }
+
+  .sl-groups-page.has-active-group > .sl-groups-list {
+    flex: 0 0 clamp(220px, 23vw, 300px) !important;
+    max-width: 300px !important;
+    gap: 0 !important;
+  }
+
+  .sl-group-card {
+    gap: 6px !important;
+    padding: 9px !important;
+    cursor: pointer;
+  }
+}

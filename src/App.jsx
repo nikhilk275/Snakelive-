@@ -3081,7 +3081,13 @@ const handleEmailAuth = async (e) => {
                 (groupFilter === "all" || g.visibility === groupFilter) &&
                 String(g.name || "").toLowerCase().includes(groupSearch.trim().toLowerCase())
               ).sort((a,b) => { const creatorId = "834579b6-1d26-4a23-8096-0c485fe90385"; const priority = Number(b.created_by === creatorId) - Number(a.created_by === creatorId); return priority || new Date(b.created_at) - new Date(a.created_at); }).map(group => (
-                <article className={"card sl-group-card " + (String(activeGroup?.id) === String(group.id) ? "is-selected" : "")} key={group.id}>
+                <article className={"card sl-group-card " + (String(activeGroup?.id) === String(group.id) ? "is-selected" : "")} key={group.id}
+            onClick={(event) => {
+              if (event.target.closest("button, a, input, select, textarea")) return;
+              if (authUser && (joinedGroupIds.includes(String(group.id)) || isCreator || authUser.id === group.created_by)) {
+                openGroupChat(group);
+              }
+            }}>
                   <div className="sl-group-card-top sl-group-card-premium-top">
                     <div className="sl-group-avatar" aria-hidden="true">
                       {String(group.name || "G").trim().charAt(0).toUpperCase()}
