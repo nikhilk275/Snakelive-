@@ -2860,8 +2860,8 @@ body[data-theme="neonspace"] { --theme-bg:#08051a; --theme-card:#17102e; --theme
   body:has(.sl-groups-page.has-active-group) > #root .nav {
     position: fixed !important;
     inset: 0 auto 0 0 !important;
-    width: 90px !important;
-    min-width: 90px !important;
+    width: 64px !important;
+    min-width: 64px !important;
     height: 100dvh !important;
     display: flex !important;
     z-index: 10000 !important;
@@ -2869,8 +2869,8 @@ body[data-theme="neonspace"] { --theme-bg:#08051a; --theme-card:#17102e; --theme
 
   body:has(.sl-groups-page.has-active-group) > #root main.container {
     position: fixed !important;
-    inset: 0 0 0 90px !important;
-    width: calc(100vw - 90px) !important;
+    inset: 0 0 0 64px !important;
+    width: calc(100vw - 64px) !important;
     height: 100dvh !important;
     max-width: none !important;
     margin: 0 !important;
@@ -2951,5 +2951,20 @@ body[data-theme="neonspace"] { --theme-bg:#08051a; --theme-card:#17102e; --theme
     overflow-x: hidden !important;
     overflow-y: auto !important;
     overscroll-behavior: contain !important;
+  }
+}
+
+
+/* SnakeLive Groups: remove spacing between group cards */
+.sl-groups-page .sl-groups-list {
+  gap: 0 !important;
+}
+.sl-groups-page .sl-groups-list > .sl-sidebar-heading,
+.sl-groups-page .sl-groups-list > .sl-group-discovery {
+  margin-bottom: 10px !important;
+}
+@media (min-width: 761px) and (orientation: landscape) {
+  .sl-groups-page.has-active-group > .sl-groups-list {
+    gap: 0 !important;
   }
 }
