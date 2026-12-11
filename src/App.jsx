@@ -682,6 +682,7 @@ useEffect(() => {
   const [groupTheme, setGroupTheme] = useState("galaxy");
   const [groupThemePrimary, setGroupThemePrimary] = useState("#9333ea");
   const [groupThemeAccent, setGroupThemeAccent] = useState("#ec4899");
+  const [groupChatWallpaper, setGroupChatWallpaper] = useState("none");
   const [groupThemeSaved, setGroupThemeSaved] = useState(false);
   const [groupThemeOwnerId, setGroupThemeOwnerId] = useState(null);
   const [showGroupWelcome, setShowGroupWelcome] = useState(false);
@@ -724,6 +725,7 @@ useEffect(() => {
     setGroupTheme("galaxy");
     setGroupThemePrimary("#9333ea");
     setGroupThemeAccent("#ec4899");
+    setGroupChatWallpaper("none");
     setGroupThemeSaved(false);
 
     if (!authUser?.id) return;
@@ -736,6 +738,7 @@ useEffect(() => {
         setGroupTheme(["galaxy", "obsidian-emerald", "midnight-aurora", "rose-gold-elite"].includes(saved.name) ? saved.name : "custom");
         setGroupThemePrimary(saved.primary || "#9333ea");
         setGroupThemeAccent(saved.accent || "#ec4899");
+        setGroupChatWallpaper(["none", "purple-particle", "black-doodle"].includes(saved.wallpaper) ? saved.wallpaper : "none");
         setGroupThemeSaved(true);
       }
     } catch (error) {
@@ -2651,7 +2654,7 @@ const handleEmailAuth = async (e) => {
 
             {activeGroup && (
               <div
-                className={"sl-chat-room sl-theme-" + groupTheme}
+                className={"sl-chat-room sl-theme-" + groupTheme + (groupThemeOwnerId === authUser?.id && groupChatWallpaper !== "none" ? " sl-wallpaper-" + groupChatWallpaper : "")}
                 style={{
                   "--group-theme-primary": groupThemeOwnerId === authUser?.id ? groupThemePrimary : "#9333ea",
                   "--group-theme-accent": groupThemeOwnerId === authUser?.id ? groupThemeAccent : "#ec4899"
@@ -2928,6 +2931,37 @@ const handleEmailAuth = async (e) => {
                         </div>
                       </div>
 
+                      <div className="sl-wallpaper-section">
+                        <h4>🖼️ Group Chat Wallpaper</h4>
+                        <p className="sl-wallpaper-hint">Choose a background for your own group chat.</p>
+                        <div className="sl-wallpaper-options">
+                          <button
+                            type="button"
+                            className={"sl-wallpaper-option sl-wallpaper-purple " + (groupChatWallpaper === "purple-particle" ? "selected" : "")}
+                            onClick={() => {
+                              setGroupChatWallpaper("purple-particle");
+                              setGroupThemeSaved(false);
+                            }}
+                          >
+                            <span className="sl-wallpaper-swatch sl-wallpaper-swatch-purple" />
+                            <span>Purple Particle Wave</span>
+                            {groupChatWallpaper === "purple-particle" && <b>✓</b>}
+                          </button>
+                          <button
+                            type="button"
+                            className={"sl-wallpaper-option sl-wallpaper-doodle " + (groupChatWallpaper === "black-doodle" ? "selected" : "")}
+                            onClick={() => {
+                              setGroupChatWallpaper("black-doodle");
+                              setGroupThemeSaved(false);
+                            }}
+                          >
+                            <span className="sl-wallpaper-swatch sl-wallpaper-swatch-doodle">♫</span>
+                            <span>Black Music & Chat Doodle</span>
+                            {groupChatWallpaper === "black-doodle" && <b>✓</b>}
+                          </button>
+                        </div>
+                      </div>
+
                       <div className="sl-theme-preview" style={{
                         background: `linear-gradient(135deg, ${groupThemePrimary}33, ${groupThemeAccent}55, #080f1c)`,
                         borderColor: groupThemePrimary
@@ -2952,7 +2986,8 @@ const handleEmailAuth = async (e) => {
                               JSON.stringify({
                                 name: groupTheme,
                                 primary: groupThemePrimary,
-                                accent: groupThemeAccent
+                                accent: groupThemeAccent,
+                                wallpaper: groupChatWallpaper
                               })
                             );
                             setGroupThemeSaved(true);
