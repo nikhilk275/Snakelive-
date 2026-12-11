@@ -1326,9 +1326,7 @@ useEffect(() => {
     setGroupChatError("");
 
     try {
-      const senderName = authUser?.user_metadata?.full_name ||
-        authUser?.user_metadata?.name ||
-        authUser?.email?.split("@")[0] || "Member";
+      const senderName = displayName;
 
       const { data, error } = await supabase.from("sl_group_messages")
         .insert({
@@ -1411,9 +1409,7 @@ useEffect(() => {
 
       mediaStage = "Database message save";
       const mediaUrl = supabase.storage.from("post-media").getPublicUrl(path).data.publicUrl;
-      const senderName = authUser?.user_metadata?.full_name ||
-        authUser?.user_metadata?.name ||
-        authUser?.email?.split("@")[0] || "Member";
+      const senderName = displayName;
 
       const { data, error } = await supabase.from("sl_group_messages")
         .insert({
@@ -1426,7 +1422,8 @@ useEffect(() => {
         }).select().single();
 
       if (error) throw error;
-      setGroupMessages(prev => [...prev, data]);
+      const [enrichedMessage] = await enrichGroupMessages([data]);
+      setGroupMessages(prev => [...prev, enrichedMessage]);
     } catch (error) {
       console.error("Group media error:", mediaStage, error);
       setGroupChatError(mediaStage + " failed: " + (error?.message || String(error)));
@@ -2721,8 +2718,12 @@ const handleEmailAuth = async (e) => {
                       {groupChatLoading && <p>Loading messages...</p>}
                       {!groupChatLoading && groupMessages.length === 0 &&
                         <p className="meta">Abhi koi message nahi hai.</p>}
-                      {groupMessages.map(msg => (
-                        <div className={"sl-chat-message " + (msg.sender_id === authUser?.id ? "mine" : "")} key={msg.id}>
+                      {groupMessages.map((msg, index) => (
+                          <React.Fragment key={msg.id}>
+                            {msg.created_at && (!index || !groupMessages[index - 1].created_at || new Date(msg.created_at).toDateString() !== new Date(groupMessages[index - 1].created_at).toDateString()) && (
+                              <div className="sl-chat-date-separator">{new Date(msg.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric" })}</div>
+                            )}
+                        <div className={"sl-chat-message " + (msg.sender_id === authUser?.id ? "mine" : "")}>
                           <div className="sl-chat-author">
                             <button
                               type="button"
@@ -2754,7 +2755,9 @@ const handleEmailAuth = async (e) => {
                             />
                           )}
                           <div>{msg.message_text}</div>
+                          {msg.created_at && <small className="sl-chat-message-time">{new Date(msg.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</small>}
                         </div>
+                          </React.Fragment>
                       ))}
                     </div>
                     {groupChatError && (

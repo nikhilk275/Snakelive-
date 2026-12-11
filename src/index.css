@@ -949,6 +949,8 @@ body[data-theme="cyber"]::before {
 .sl-chat-message.mine{align-self:flex-end;background:#145b43}
 .sl-chat-message strong{display:block;color:#83c5ff;font-size:13px}
 .sl-chat-message small{display:block;text-align:right;font-size:10px;opacity:.7;margin-top:5px}
+.sl-chat-date-separator{align-self:center;padding:5px 12px;margin:5px 0;border-radius:14px;background:#263448;color:#dbeafe;font-size:11px;font-weight:700}
+.sl-chat-message-time{display:block;text-align:right;font-size:10px;opacity:.7;margin-top:5px}
 .sl-chat-compose{display:flex;gap:8px;padding:10px;border-top:1px solid #444}
 .sl-chat-compose input{flex:1;min-width:0;border-radius:20px;padding:12px}
 .sl-chat-locked{text-align:center;padding:15px;border-top:1px solid #444;font-size:13px}
