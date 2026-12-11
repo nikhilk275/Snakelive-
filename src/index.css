@@ -2740,3 +2740,107 @@ body[data-theme="neonspace"] { --theme-bg:#08051a; --theme-card:#17102e; --theme
   min-height: 32px !important;
   font-size: 15px !important;
 }
+
+/* SnakeLive Groups - final screenshot-matched desktop landscape layout */
+@media (min-width: 761px) and (orientation: landscape) {
+  body:has(.sl-groups-page.has-active-group) {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+  }
+
+  body:has(.sl-groups-page.has-active-group) > #root .topbar {
+    display: none !important;
+  }
+
+  body:has(.sl-groups-page.has-active-group) > #root .nav {
+    position: fixed !important;
+    display: flex !important;
+    left: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    width: 102px !important;
+    min-width: 102px !important;
+    height: 100dvh !important;
+    z-index: 10000 !important;
+    flex-direction: column !important;
+  }
+
+  body:has(.sl-groups-page.has-active-group) main.container {
+    position: fixed !important;
+    left: 102px !important;
+    top: 0 !important;
+    width: calc(100vw - 102px) !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  .sl-groups-page.has-active-group {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .sl-groups-page.has-active-group > :not(.sl-groups-list):not(.sl-chat-room) {
+    display: none !important;
+  }
+
+  .sl-groups-page.has-active-group > .sl-groups-list {
+    display: flex !important;
+    flex: 0 0 clamp(320px, 27vw, 410px) !important;
+    flex-direction: column !important;
+    width: clamp(320px, 27vw, 410px) !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 22px 16px !important;
+    border-right: 1px solid rgba(148,163,184,.25) !important;
+    border-radius: 0 !important;
+  }
+
+  .sl-groups-page.has-active-group > .sl-chat-room {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    flex-direction: column !important;
+    width: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .sl-chat-room > .sl-chat-header {
+    flex: 0 0 auto !important;
+  }
+
+  .sl-chat-room > .sl-chat-messages,
+  .sl-chat-room > .sl-group-panel {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+  }
+
+  .sl-chat-room > .sl-chat-compose {
+    flex: 0 0 auto !important;
+  }
+}
