@@ -2275,7 +2275,12 @@ body[data-theme="neonspace"] { --theme-bg:#08051a; --theme-card:#17102e; --theme
 
   .sl-groups-page:not(.has-active-group) {
     align-items: stretch;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .sl-groups-page:not(.has-active-group) > .sl-groups-list {
@@ -2967,4 +2972,41 @@ body[data-theme="neonspace"] { --theme-bg:#08051a; --theme-card:#17102e; --theme
   .sl-groups-page.has-active-group > .sl-groups-list {
     gap: 0 !important;
   }
+}
+
+/* SnakeLive Groups: remove default card bottom margin */
+.sl-groups-page .sl-groups-list > .sl-group-card {
+  margin-bottom: 0 !important;
+}
+
+/* SnakeLive premium personal group themes */
+.sl-chat-room.sl-theme-obsidian-emerald > .sl-chat-messages {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(16, 185, 129, .22), transparent 48%),
+    radial-gradient(ellipse at 90% 100%, rgba(132, 204, 22, .12), transparent 45%),
+    #06130f;
+}
+.sl-chat-room.sl-theme-obsidian-emerald .sl-chat-message:not(.mine) {
+  background: linear-gradient(135deg, #102b23, #142d20);
+  border-color: rgba(16, 185, 129, .28);
+}
+.sl-chat-room.sl-theme-midnight-aurora > .sl-chat-messages {
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(37, 99, 235, .25), transparent 48%),
+    radial-gradient(ellipse at 90% 100%, rgba(168, 85, 247, .22), transparent 45%),
+    #080b1b;
+}
+.sl-chat-room.sl-theme-midnight-aurora .sl-chat-message:not(.mine) {
+  background: linear-gradient(135deg, #172344, #282044);
+  border-color: rgba(129, 140, 248, .3);
+}
+.sl-chat-room.sl-theme-rose-gold-elite > .sl-chat-messages {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(214, 168, 95, .2), transparent 48%),
+    radial-gradient(ellipse at 90% 100%, rgba(232, 121, 143, .16), transparent 45%),
+    #171014;
+}
+.sl-chat-room.sl-theme-rose-gold-elite .sl-chat-message:not(.mine) {
+  background: linear-gradient(135deg, #33251f, #35202a);
+  border-color: rgba(214, 168, 95, .3);
 }

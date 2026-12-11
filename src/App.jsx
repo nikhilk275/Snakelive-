@@ -679,9 +679,9 @@ useEffect(() => {
   const [groupChatError, setGroupChatError] = useState("");
   const groupMediaInputRef = useRef(null);
   const [groupInnerTab, setGroupInnerTab] = useState("chat");
-  const [groupTheme, setGroupTheme] = useState("neon-purple");
-  const [groupThemePrimary, setGroupThemePrimary] = useState("#8b5cf6");
-  const [groupThemeAccent, setGroupThemeAccent] = useState("#2563eb");
+  const [groupTheme, setGroupTheme] = useState("galaxy");
+  const [groupThemePrimary, setGroupThemePrimary] = useState("#9333ea");
+  const [groupThemeAccent, setGroupThemeAccent] = useState("#ec4899");
   const [groupThemeSaved, setGroupThemeSaved] = useState(false);
   const [groupThemeOwnerId, setGroupThemeOwnerId] = useState(null);
   const [showGroupWelcome, setShowGroupWelcome] = useState(false);
@@ -721,9 +721,9 @@ useEffect(() => {
 
   useEffect(() => {
     setGroupThemeOwnerId(null);
-    setGroupTheme("neon-purple");
-    setGroupThemePrimary("#8b5cf6");
-    setGroupThemeAccent("#2563eb");
+    setGroupTheme("galaxy");
+    setGroupThemePrimary("#9333ea");
+    setGroupThemeAccent("#ec4899");
     setGroupThemeSaved(false);
 
     if (!authUser?.id) return;
@@ -733,9 +733,9 @@ useEffect(() => {
         localStorage.getItem("snakelive_group_theme_" + authUser.id) || "null"
       );
       if (saved) {
-        setGroupTheme(saved.name || "custom");
-        setGroupThemePrimary(saved.primary || "#8b5cf6");
-        setGroupThemeAccent(saved.accent || "#2563eb");
+        setGroupTheme(["galaxy", "obsidian-emerald", "midnight-aurora", "rose-gold-elite"].includes(saved.name) ? saved.name : "custom");
+        setGroupThemePrimary(saved.primary || "#9333ea");
+        setGroupThemeAccent(saved.accent || "#ec4899");
         setGroupThemeSaved(true);
       }
     } catch (error) {
@@ -2651,10 +2651,10 @@ const handleEmailAuth = async (e) => {
 
             {activeGroup && (
               <div
-                className="sl-chat-room"
+                className={"sl-chat-room sl-theme-" + groupTheme}
                 style={{
-                  "--group-theme-primary": groupThemeOwnerId === authUser?.id ? groupThemePrimary : "#8b5cf6",
-                  "--group-theme-accent": groupThemeOwnerId === authUser?.id ? groupThemeAccent : "#2563eb"
+                  "--group-theme-primary": groupThemeOwnerId === authUser?.id ? groupThemePrimary : "#9333ea",
+                  "--group-theme-accent": groupThemeOwnerId === authUser?.id ? groupThemeAccent : "#ec4899"
                 }}
                 onTouchStart={handleGroupTouchStart}
                 onTouchMove={handleGroupTouchMove}
@@ -2884,12 +2884,11 @@ const handleEmailAuth = async (e) => {
 
                       <div className="sl-theme-presets">
                         {[
-                          ["neon-purple", "Neon Purple", "#8b5cf6", "#2563eb"],
-                          ["matrix-green", "Matrix Green", "#16a34a", "#22c55e"],
-                          ["crimson-red", "Crimson Red", "#dc2626", "#991b1b"],
-                          ["ice-blue", "Ice Blue", "#0ea5e9", "#2563eb"],
+                          
                           ["galaxy", "Galaxy", "#9333ea", "#ec4899"],
-                          ["stealth-black", "Stealth Black", "#475569", "#111827"]
+                          ["obsidian-emerald", "Obsidian Emerald", "#10b981", "#84cc16"],
+                          ["midnight-aurora", "Midnight Aurora", "#2563eb", "#a855f7"],
+                          ["rose-gold-elite", "Rose Gold Elite", "#d6a85f", "#e8798f"]
                         ].map(([id, name, primary, accent]) => (
                           <button
                             type="button"
