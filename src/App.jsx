@@ -650,7 +650,7 @@ useEffect(() => {
 
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
-    if (start.x < 120 && dx > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    if (start.x >= 24 && start.x < window.innerWidth - 24 && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
       e.preventDefault();
     }
   };
@@ -664,7 +664,7 @@ useEffect(() => {
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
 
-    if (start.x < 120 && dx > 80 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+    if (start.x >= 24 && start.x < window.innerWidth - 24 && Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 1.3) {
       setActiveGroup(null);
       setGroupInnerTab("chat");
       setGroupMembers([]);
@@ -2751,7 +2751,6 @@ const handleEmailAuth = async (e) => {
                             />
                           )}
                           <div>{msg.message_text}</div>
-                          <small>{new Date(msg.created_at).toLocaleString()}</small>
                         </div>
                       ))}
                     </div>

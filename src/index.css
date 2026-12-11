@@ -2627,25 +2627,6 @@ body[data-theme="neonspace"] { --theme-bg:#08051a; --theme-card:#17102e; --theme
   .sl-group-card { transition: none; }
 }
 
-/* Groups workspace: remove all unnecessary desktop gaps */
-@media (min-width: 761px) {
-  body:has(.sl-groups-page) > #root main.container {
-    padding: 0 !important;
-  }
-
-  .sl-groups-page.has-active-group {
-    gap: 0 !important;
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-  }
-
-  .sl-groups-page.has-active-group > .sl-groups-list,
-  .sl-groups-page.has-active-group > .sl-chat-room {
-    margin: 0 !important;
-    border-radius: 0 !important;
-  }
-}
 
 /* Discord-style compact group navigation */
 .sl-chat-header {
@@ -2725,66 +2706,30 @@ body[data-theme="neonspace"] { --theme-bg:#08051a; --theme-card:#17102e; --theme
   }
 }
 
-
-/* Targeted Groups fixes: preserve existing theme and components */
-@media (min-width: 761px) and (orientation: landscape) {
-  body:has(.sl-groups-page.has-active-group) > #root main.container {
-    height: 100dvh !important;
-    padding: 0 !important;
-  }
-
-  .sl-groups-page.has-active-group {
-    height: 100dvh !important;
-    min-height: 100dvh !important;
-    max-height: 100dvh !important;
-    gap: 0 !important;
-  }
-
-  .sl-groups-page.has-active-group > .sl-chat-room {
-    height: 100% !important;
-    max-height: 100% !important;
-    min-height: 0 !important;
-    touch-action: pan-y;
-  }
-
-  .sl-chat-header {
-    min-height: 46px !important;
-    padding: 4px 10px !important;
-    gap: 8px !important;
-  }
-
-  .sl-chat-header > button {
-    min-height: 30px !important;
-    height: 30px !important;
-    padding: 3px 9px !important;
-    line-height: 1 !important;
-  }
-
-  .sl-group-header-actions button {
-    width: 32px !important;
-    min-width: 32px !important;
-    height: 32px !important;
-    min-height: 32px !important;
-    font-size: 15px !important;
-  }
+/* SnakeLive: compact chat header only; preserve page layout */
+.sl-chat-header {
+  min-height: 46px !important;
+  height: 46px !important;
+  padding: 4px 12px !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
 }
 
+.sl-chat-header > button {
+  min-height: 30px !important;
+  height: 30px !important;
+  padding: 3px 9px !important;
+  line-height: 1 !important;
+}
 
-/* SnakeLive: compact landscape group cards */
-@media (orientation: landscape) and (min-width: 761px) {
-  .sl-groups-list {
-    gap: 0 !important;
-  }
+.sl-group-header-actions {
+  gap: 4px !important;
+}
 
-  .sl-groups-page.has-active-group > .sl-groups-list {
-    flex: 0 0 clamp(220px, 23vw, 300px) !important;
-    max-width: 300px !important;
-    gap: 0 !important;
-  }
-
-  .sl-group-card {
-    gap: 6px !important;
-    padding: 9px !important;
-    cursor: pointer;
-  }
+.sl-group-header-actions button {
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  font-size: 15px !important;
 }
